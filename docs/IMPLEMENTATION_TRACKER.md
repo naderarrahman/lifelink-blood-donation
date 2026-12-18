@@ -53,9 +53,9 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 
 | Requirement ID | Feature / Task | Priority / Classification | Implementation Status | Audit Status | Dependencies | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **SEC-03** | Secure frontend configuration keys via environment variables (`.env*`, gitignored) | Mandatory | Not Started | Not Audited | None | Covers public keys, API base URL, ImageBB key, BetterAuth client config |
+| **SEC-03** | Secure frontend configuration keys via environment variables (`.env*`, gitignored) | Mandatory | Not Started | Not Audited | None | Keep `IMGBB_API_KEY` server-only (no `NEXT_PUBLIC_IMGBB_API_KEY`); only public URLs in `NEXT_PUBLIC_` |
 | **SEC-04** | Secure MongoDB credentials and backend secrets via environment variables | Mandatory | Not Started | Not Audited | None | Covers MongoDB URI, JWT secret, payment & AI provider keys |
-| **DB-01** | Connect MongoDB with Express.js (modular pattern) and BetterAuth MongoDB Adapter | Mandatory | Not Started | Not Audited | `SEC-04` | Selected: TypeScript; Database Hosting: MongoDB Atlas; Pending: MongoDB Node.js Driver vs Mongoose |
+| **DB-01** | Connect MongoDB with Express.js (modular pattern) and BetterAuth MongoDB Adapter | Mandatory | Not Started | Not Audited | `SEC-04` | Selected: TypeScript, MongoDB Atlas, MongoDB Native Node.js Driver; shared DB (`MONGODB_DB_NAME`) with separate connection pools per Vercel project |
 | **DB-02** | Support promoting a user to `admin` via direct MongoDB editing | Mandatory | Not Started | Not Audited | `DB-01` | Editing `role` to `"admin"` in DB must grant Admin access on subsequent requests/sessions |
 | **DB-03** | Persist user, donation request, and funding data models/collections | Mandatory | Not Started | Not Audited | `DB-01` | Must support recent-3 sorting, filtering, pagination, and total aggregations |
 
@@ -65,16 +65,16 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 
 | Requirement ID | Feature / Task | Priority / Classification | Implementation Status | Audit Status | Dependencies | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **AUTH-07** | Implement BetterAuth + MongoDB Adapter + JWT with Role-Based Authentication | Mandatory | Not Started | Not Audited | `DB-01`, `SEC-03`, `SEC-04` | **Needs Clarification / Pending:** Exact BetterAuth-to-Express JWT token handoff pattern |
-| **SEC-01** | Implement JWT token verification middleware protecting all private Express APIs | Challenge | Not Started | Not Audited | `AUTH-07` | Return `401 Unauthorized` when JWT is missing or invalid |
+| **AUTH-07** | Implement BetterAuth + MongoDB Adapter + JWT with Role-Based Authentication | Mandatory | Not Started | Not Audited | `DB-01`, `SEC-03`, `SEC-04` | Better Auth + MongoDB Adapter + Official JWT Plugin; verify issuer/audience/JWKS & string ID mapping against installed version before coding |
+| **SEC-01** | Implement JWT token verification middleware protecting all private Express APIs | Challenge | Not Started | Not Audited | `AUTH-07` | Verify Bearer JWT via `jose` + Better Auth JWKS (`BETTER_AUTH_JWKS_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`); return `401` if invalid |
 | **CHAL-04** | JWT Verification on Private APIs (Challenge entry cross-referenced with `SEC-01`) | Challenge | Not Started | Not Audited | `SEC-01` | Preserved as separate ID per `REQUIREMENTS.md`; verified alongside `SEC-01` |
 | **SEC-02** | Enforce server-side RBAC (`donor`, `volunteer`, `admin`) and status (`active`/`blocked`) checks | Mandatory | Not Started | Not Audited | `SEC-01`, `DB-03` | Return `403 Forbidden` for unauthorized roles or blocked-user restrictions |
 | **AUTH-03** | Integrate Bangladesh district and upazila geocode data (`nuhil/bangladesh-geocode`) | Mandatory | Not Started | Not Audited | None | Shared selector data for registration, profile, search, and donation request forms |
-| **AUTH-01** | Build public Registration page | Mandatory | Not Started | Not Audited | `AUTH-07`, `SEC-03` | **Needs Clarification:** Exact route path (e.g., `/register`) not specified in assignment |
-| **AUTH-02** | Registration form (`email`, `name`, `avatar` via ImageBB, `blood group`, `district`, `upazila`, `password`, `confirm_password`) | Mandatory | Not Started | Not Audited | `AUTH-01`, `AUTH-03` | 8 blood group options (`A+`..`O-`); ImageBB upload returns avatar URL |
-| **AUTH-04** | Assign default role `"donor"` (or `"user"`) and status `"active"` on registration | Mandatory | Not Started | Not Audited | `AUTH-01`, `DB-03` | **Needs Clarification:** Assignment says `"donor"` or `"user"`, later references `"donor"` |
+| **AUTH-01** | Build public Registration page (`/register`) | Mandatory | Not Started | Not Audited | `AUTH-07`, `SEC-03` | Route: `/register` |
+| **AUTH-02** | Registration form (`email`, `name`, `avatar` via ImageBB, `blood group`, `district`, `upazila`, `password`, `confirm_password`) | Mandatory | Not Started | Not Audited | `AUTH-01`, `AUTH-03` | 8 blood group options (`A+`..`O-`); avatar uploaded via server-side ImgBB endpoint (`IMGBB_API_KEY`) returning HTTPS URL |
+| **AUTH-04** | Assign default role `"donor"` and status `"active"` on registration | Mandatory | Not Started | Not Audited | `AUTH-01`, `DB-03` | Default role finalized as `"donor"` |
 | **AUTH-05** | Exclude email verification, forgot/reset password, and social login requirements | Explicit Exclusion | Not Started | Not Audited | `AUTH-01`, `AUTH-06` | Do not enforce email verification or password-reset gates; social login not required |
-| **AUTH-06** | Build public Login page (`email`, `password`) with bidirectional Login/Register links | Mandatory | Not Started | Not Audited | `AUTH-07` | **Needs Clarification:** Exact route path (e.g., `/login`) not specified in assignment |
+| **AUTH-06** | Build public Login page (`/login`) with `email`, `password`, and bidirectional `/login` <-> `/register` links | Mandatory | Not Started | Not Audited | `AUTH-07` | Route: `/login` |
 | **AUTH-08** | Ensure logged-in users stay authenticated and are not redirected to Login on private route reload | Mandatory | Not Started | Not Audited | `AUTH-07` | Must hold for `/dashboard/*`, Funding, and Request Details reloads |
 
 ---
@@ -95,9 +95,9 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 | **PUB-01** | Home Page (`/`) Navbar (logged-out: logo, donation requests, login; logged-in: logo, donation requests, funding, avatar dropdown with dashboard & logout) | Mandatory | Not Started | Not Audited | `AUTH-07`, `UI-06`, `UI-09` | Dropdown must allow navigating to `/dashboard` and logging out cleanly |
 | **PUB-02** | Home Page (`/`) Banner with heading, `"Join as a donor"` button (-> Register), and `"Search Donors"` button (-> Search) | Mandatory | Not Started | Not Audited | `UI-02`, `UI-05`, `AUTH-01`, `CHAL-01` | Verify both CTA redirects |
 | **PUB-03** | Home Page (`/`) Featured section relevant to Blood Donation Network | Mandatory | Not Started | Not Audited | `UI-04`, `UI-07` | Original domain-relevant content |
-| **PUB-04** | Home Page (`/`) Contact Us section with contact form and contact number | Mandatory | Not Started | Not Audited | `UI-01`, `UI-09` | **Needs Clarification:** Persistence/email vs client-side confirmation behavior not specified |
+| **PUB-04** | Home Page (`/`) Contact Us section with contact form (stored in MongoDB) and contact number | Mandatory | Not Started | Not Audited | `UI-01`, `UI-09` | Form submissions persisted to `contactMessages` collection in MongoDB |
 | **PUB-05** | Home Page (`/`) Footer with theme-relevant useful links and X logo | Mandatory | Not Started | Not Audited | `UI-08`, `UI-09` | Include useful navigation links |
-| **PUB-06** | Public Blood Donation Requests page showing **only** `pending` requests | Mandatory | Not Started | Not Audited | `DB-03`, `UI-09` | **Needs Clarification:** Exact route path (e.g., `/donation-requests`) not specified |
+| **PUB-06** | Public Blood Donation Requests page (`/donation-requests`) showing **only** `pending` requests | Mandatory | Not Started | Not Audited | `DB-03`, `UI-09` | Route: `/donation-requests` |
 | **PUB-07** | Public request items display `recipient name`, `location`, `blood group`, `date`, `time`, and `view` button | Mandatory | Not Started | Not Audited | `PUB-06`, `UI-07` | Supports card or tabular view |
 | **PUB-08** | Clicking `view` goes to private Blood Donation Request Details page (redirects to Login if unauthenticated) | Mandatory | Not Started | Not Audited | `PUB-07`, `AUTH-06`, `REQ-06` | Unauthenticated users must redirect to Login |
 
@@ -110,10 +110,10 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 | **REQ-01** | Create Donation Request (`/dashboard/create-donation-request`) form with all required fields and `request` button | Mandatory | Not Started | Not Audited | `AUTH-03`, `SEC-01`, `DB-03` | `requester name`/`email` read-only; `recipient name`, `district`, `upazila`, `hospital name`, `full address line`, `blood group`, `date`, `time`, `request message` |
 | **REQ-02** | Omit `donation status` field from create form and default status to `"pending"` | Mandatory | Not Started | Not Audited | `REQ-01` | Status enforced as `"pending"` on creation |
 | **REQ-03** | Prevent `"blocked"` users from creating donation requests (only `"active"` users allowed) | Mandatory | Not Started | Not Audited | `REQ-01`, `SEC-02` | Enforce on both frontend form/route and backend POST endpoint |
-| **REQ-06** | Private Blood Donation Request Details page showing all request creation fields | Mandatory | Not Started | Not Audited | `SEC-01`, `DB-03`, `AUTH-08` | **Needs Clarification:** Exact route path (e.g., `/donation-requests/[id]`) not specified |
+| **REQ-06** | Private Blood Donation Request Details page (`/donation-requests/[id]`) showing all request creation fields | Mandatory | Not Started | Not Audited | `SEC-01`, `DB-03`, `AUTH-08` | Route: `/donation-requests/[id]` |
 | **REQ-07** | `Donate` button + confirmation modal (`donor name`, `donor email` read-only, `confirm`) updating status `pending` -> `inprogress` | Mandatory | Not Started | Not Audited | `REQ-06` | Saves donor `name` and `email` upon confirmation |
 | **DONOR-08** | Donor workflow to respond/donate on pending request via Details page modal (`pending` -> `inprogress`) | Mandatory | Not Started | Not Audited | `REQ-07`, `AUTH-07` | Verifies donor role flow end-to-end |
-| **REQ-04** | Edit Donation Request page (`update donation request` button) accessible via table `edit` button | Mandatory | Not Started | Not Audited | `REQ-01`, `SEC-02` | **Needs Clarification:** Exact edit route path (e.g., `/dashboard/edit-donation-request/[id]`) not specified |
+| **REQ-04** | Edit Donation Request page (`/dashboard/my-donation-requests/[id]/edit`, `update donation request` button) accessible via table `edit` button | Mandatory | Not Started | Not Audited | `REQ-01`, `SEC-02` | Route: `/dashboard/my-donation-requests/[id]/edit` |
 | **REQ-05** | Delete Donation Request flow with confirmation modal before DB deletion | Mandatory | Not Started | Not Audited | `DB-03`, `SEC-02` | Canceling modal keeps record; confirming deletes from MongoDB |
 
 ---
@@ -123,9 +123,9 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 | Requirement ID | Feature / Task | Priority / Classification | Implementation Status | Audit Status | Dependencies | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **UI-10** | Full-width responsive Dashboard layout with **sidebar** (not top navbar), consistent theme, and user profile section | Mandatory | Not Started | Not Audited | `UI-01`, `UI-09`, `AUTH-08` | Must adapt cleanly to mobile/tablet drawers |
-| **UI-11** | Dashboard charts and graphs for quick data visualization | Mandatory | Not Started | Not Audited | `UI-10` | **Needs Clarification:** Exact mandatory chart types/metrics vs optional `OPT-03` not specified; charting library pending |
+| **UI-11** | Dashboard charts and graphs for quick data visualization | Mandatory | Not Started | Not Audited | `UI-10` | Mandatory dashboard charts (`UI-11`); optional Admin daily/weekly/monthly charts tracked under `OPT-03`; charting library pending |
 | **DONOR-01** | Shared Profile page (`/dashboard/profile`) displaying `name`, `email`, `avatar`, `address` (`district`, `upazila`), `blood group` | Mandatory | Not Started | Not Audited | `UI-10`, `AUTH-03`, `SEC-01` | Accessible to Donor, Volunteer, and Admin |
-| **DONOR-02** | Profile `Edit` / `Save` toggle state machine (`email` always non-editable) | Mandatory | Not Started | Not Audited | `DONOR-01` | **Needs Clarification:** Whether `avatar` supports ImageBB re-upload in edit mode |
+| **DONOR-02** | Profile `Edit` / `Save` toggle state machine (`email` always non-editable) | Mandatory | Not Started | Not Audited | `DONOR-01` | Supports avatar re-upload via server-side ImgBB upload flow (`IMGBB_API_KEY`) |
 | **DONOR-03** | Donor Dashboard Home (`/dashboard`) welcome message with logged-in user's name | Mandatory | Not Started | Not Audited | `UI-10`, `AUTH-08` | Donor role view of `/dashboard` |
 | **DONOR-04** | Donor Dashboard Home max 3 recent own donation requests table (hidden if user has 0 requests) | Mandatory | Not Started | Not Audited | `DONOR-03`, `REQ-01` | Must completely hide section when donor has no requests |
 | **DONOR-05** | Recent requests table columns, conditional donor info (`inprogress`), conditional `done`/`cancel` buttons, `edit`, `delete`, `view` | Mandatory | Not Started | Not Audited | `DONOR-04`, `REQ-04`, `REQ-05`, `REQ-06` | `done`/`cancel` visible ONLY while `inprogress`; hidden when `done` or `canceled` |
@@ -146,8 +146,8 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 | **ADMIN-04** | All Users actions (`block`, `unblock`, `make volunteer`, `make admin`; 3-dot dropdown recommended) | Mandatory | Not Started | Not Audited | `ADMIN-03`, `SEC-02` | Updates status/role in MongoDB and refreshes UI |
 | **ADMIN-05** | Admin All Blood Donation Requests (`/dashboard/all-blood-donation-request`) full management across all users | Mandatory | Not Started | Not Audited | `UI-10`, `SEC-02`, `DONOR-07`, `REQ-04`, `REQ-05` | Supports filtering, pagination, status updates, edit, delete, and view |
 | **VOL-02** | Volunteer All Blood Donation Requests (`/dashboard/all-blood-donation-request`) viewing and status filtering | Mandatory | Not Started | Not Audited | `UI-10`, `SEC-02`, `DB-03` | Same table & filter UX as Admin view |
-| **VOL-03** | Volunteer strict permission restriction: view/filter + status update ONLY; restrict all other actions on UI and API | Mandatory | Not Started | Not Audited | `VOL-02`, `SEC-02` | **Needs Clarification:** Alignment with Section 2.1 ("create and manage") and exact allowed status transitions for Volunteer |
-| **ADMIN-06** | Admin Content Management capability | Mandatory | Not Started | Not Audited | `SEC-02` | **Needs Clarification:** Mentioned in Sections 1 & 2.1, but no routes, schemas, or UI specs exist in `ASSIGNMENT.md` |
+| **VOL-03** | Volunteer strict permission restriction: view/filter + status update ONLY (`pending` -> `inprogress` -> `done`); cannot create, edit, delete, cancel, or perform other request actions | Mandatory | Not Started | Not Audited | `VOL-02`, `SEC-02` | Admin retains full request-management permissions; enforce UI & API `403` for restricted volunteer actions |
+| **ADMIN-06** | Admin Content Management capability | Mandatory | Not Started | Not Audited | `SEC-02` | **Unresolved / Out of Scope:** Do not invent or build a separate CMS unless assignment expectations are clarified |
 
 ---
 
@@ -155,12 +155,12 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 
 | Requirement ID | Feature / Task | Priority / Classification | Implementation Status | Audit Status | Dependencies | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FUND-01** | Private Funding page displaying all user funds in table (`user name`, `fund amount`, `funding date`) | Mandatory | Not Started | Not Audited | `SEC-01`, `DB-03`, `AUTH-08` | **Needs Clarification:** Exact route path (e.g., `/funding`) not specified in assignment |
-| **FUND-02** | `Give Fund` button + payment gateway integration (**SSLCommerz** recommended or **Stripe**) | Mandatory | Not Started | Not Audited | `FUND-01`, `SEC-04` | **Needs Clarification / Pending:** Final selection between SSLCommerz and Stripe |
+| **FUND-01** | Private Funding page (`/funding`) displaying all user funds in table (`user name`, `fund amount`, `funding date`) | Mandatory | Not Started | Not Audited | `SEC-01`, `DB-03`, `AUTH-08` | Route: `/funding` |
+| **FUND-02** | `Give Fund` button + payment gateway integration (**SSLCommerz** recommended or **Stripe**) | Mandatory | Not Started | Not Audited | `FUND-01`, `SEC-04` | Selected: Stripe Test Mode (provider-independent adapter); webhook + idempotent redirect Checkout Session verification with unique `transactionId` |
 | **FUND-03** | Total Funding aggregation displayed on Admin and Volunteer Dashboard Home pages | Challenge | Not Started | Not Audited | `FUND-02`, `ADMIN-01`, `VOL-01` | Reflects sum of completed funding records |
 | **CHAL-05** | Total Funding Display (Challenge entry cross-referenced with `FUND-03`) | Challenge | Not Started | Not Audited | `FUND-03` | Preserved as separate ID per `REQUIREMENTS.md`; verified alongside `FUND-03` |
-| **CHAL-01** | Public Search Page (`blood group`, `district`, `upazila`, `search` button; empty by default until searched) | Challenge | Not Started | Not Audited | `AUTH-03`, `DB-03`, `UI-09` | **Needs Clarification:** Exact route path (e.g., `/search`), displayed donor fields, and blocked-user exclusion |
-| **CHAL-03** | AI-Powered Blood Donation Chatbot (eligibility, prep, process, aftercare + healthcare-professional disclaimer) | Challenge | Not Started | Not Audited | `SEC-04`, `UI-09` | **Needs Clarification / Pending:** AI provider/SDK and UI placement (widget vs page) |
+| **CHAL-01** | Public Search Page (`/search-donors`) (`blood group`, `district`, `upazila`, `search` button; empty by default until searched) | Challenge | Not Started | Not Audited | `AUTH-03`, `DB-03`, `UI-09` | Route: `/search-donors`; cards show `avatar`, `name`, `blood group`, `district`, `upazila`; exclude `blocked` users |
+| **CHAL-03** | AI-Powered Blood Donation Chatbot (eligibility, prep, process, aftercare + healthcare-professional disclaimer) | Challenge | Not Started | Not Audited | `SEC-04`, `UI-09` | **Deferred to final phase;** AI provider/SDK and UI placement (widget vs page) remain Pending |
 
 ---
 
@@ -178,8 +178,8 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 
 | Requirement ID | Feature / Task | Priority / Classification | Implementation Status | Audit Status | Dependencies | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **DEP-01** | Production backend deployed and running with zero CORS, 404, or 504 errors | Mandatory | Not Started | Not Audited | `SEC-01`, `SEC-04`, `DB-01` | Pending hosting platform selection |
-| **DEP-02** | Production live URL loads cleanly on Landing (`/`) with no runtime/console errors | Mandatory | Not Started | Not Audited | `DEP-01`, `PUB-01`..`PUB-05` | Pending frontend hosting selection |
+| **DEP-01** | Production backend deployed and running with zero CORS, 404, or 504 errors | Mandatory | Not Started | Not Audited | `SEC-01`, `SEC-04`, `DB-01` | Selected: Separate Vercel project for `server/` |
+| **DEP-02** | Production live URL loads cleanly on Landing (`/`) with no runtime/console errors | Mandatory | Not Started | Not Audited | `DEP-01`, `PUB-01`..`PUB-05` | Selected: Separate Vercel project for `client/` |
 | **DEP-03** | Reloading any route in production throws no 404 or application errors | Mandatory | Not Started | Not Audited | `DEP-02` | Verify hard refresh across all public and private routes |
 | **DEP-04** | Reloading any private route while logged in does not redirect user to Login | Mandatory | Not Started | Not Audited | `DEP-03`, `AUTH-08` | Verify across `/dashboard/*`, Funding, and Details routes in production |
 | **DOC-01** | Complete root `README.md` (project name, purpose, live URL, key features, all npm packages used) | Mandatory | Not Started | Not Audited | `DEP-02` | Update continuously as packages and features are added |
