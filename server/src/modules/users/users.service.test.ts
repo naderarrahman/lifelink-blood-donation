@@ -4,7 +4,6 @@ import { ApiError } from "../../shared/domain.js";
 import type { UsersRepository } from "./users.service.js";
 import type { SerializedUser } from "./users.repository.js";
 import { assertCanUpdateAdminUser, buildProfileUpdate, getRecentRequests, updateCurrentUserProfile, updateUserByAdmin } from "./users.service.js";
-import { userIdFilter } from "./users.repository.js";
 
 const dummyUser: SerializedUser = {
   id: "u1", name: "Donor", email: "d@example.com", avatar: "", image: "",
@@ -12,7 +11,6 @@ const dummyUser: SerializedUser = {
 };
 function fakeRepo(over: Partial<UsersRepository> = {}): UsersRepository {
   return {
-    userIdFilter,
     getUserById: async () => dummyUser,
     updateUserById: async () => dummyUser,
     listUsers: async () => ({ users: [dummyUser], total: 1 }),
@@ -109,12 +107,4 @@ test("recent requests scope: donor is limited to own, other roles see all", asyn
   await getRecentRequests("u1", "admin", repo);
   await getRecentRequests("u1", "volunteer", repo);
   assert.deepEqual(seen, ["u1", undefined, undefined]);
-});
-
-test("userIdFilter matches ObjectId-shaped and plain string ids", () => {
-  const f1 = userIdFilter("507f1f77bcf86cd799439011") as { $or: Record<string, unknown>[] };
-  assert.equal(f1.$or.length, 3);
-  const f2 = userIdFilter("betterauth-id-1") as { $or: Record<string, unknown>[] };
-  assert.equal(f2.$or.length, 2);
-  assert.deepEqual(f2.$or, [{ _id: "betterauth-id-1" }, { id: "betterauth-id-1" }]);
 });

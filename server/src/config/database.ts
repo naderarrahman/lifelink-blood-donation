@@ -1,4 +1,4 @@
-import { MongoClient, ObjectId, type Db } from "mongodb";
+import { MongoClient, ObjectId, type Db, type Document, type Filter } from "mongodb";
 import { env } from "./env.js";
 import { ApiError } from "../shared/domain.js";
 
@@ -50,11 +50,25 @@ export function ensureIndexes(db: Db): Promise<void> {
 }
 
 const oid = (s: string) => (ObjectId.isValid(s) ? new ObjectId(s) : null);
-export async function findUserById(db: Db, id: string) {
+
+/** Stored-id representations of a Better Auth string user id, in authentication lookup precedence order. */
+function userIdCandidates(id: string): Record<string, unknown>[] {
   const o = oid(id);
-  const queries: Record<string, unknown>[] = [{ _id: id }, { id }];
-  if (o) queries.splice(1, 0, { _id: o });
-  for (const q of queries) { const u = await db.collection("user").findOne(q); if (u) return u; }
+  return o ? [{ _id: id }, { _id: o }, { id }] : [{ _id: id }, { id }];
+}
+
+/** Single place matching a Better Auth string user id against stored _id/id representations. */
+export function userIdFilter(id: string): Filter<Document> {
+  const candidates = userIdCandidates(id);
+  // Atomic updates keep the established clause order (ObjectId clause first when present).
+  const or = candidates.length === 3 ? [candidates[1], candidates[0], candidates[2]] : candidates;
+  return { $or: or } as Filter<Document>;
+}
+export async function findUserById(db: Db, id: string) {
+  for (const q of userIdCandidates(id)) {
+    const u = await db.collection("user").findOne(q);
+    if (u) return u;
+  }
   return null;
 }
 export const userIdOf = (u: Record<string, any>) => String(u._id ?? u.id ?? "");

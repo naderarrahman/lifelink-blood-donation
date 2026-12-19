@@ -1,19 +1,9 @@
-import { ObjectId, type Filter, type Document } from "mongodb";
-import { findUserById, getDb, serializeUser } from "../../config/database.js";
+import { findUserById, getDb, serializeUser, userIdFilter } from "../../config/database.js";
 
 export type SerializedUser = ReturnType<typeof serializeUser>;
 export interface DashboardStatsData {
   totalUsers: number; totalRequests: number; totalFunding: number;
   byStatus: Record<string, number>; dailyLast30: { date: string; count: number }[];
-}
-
-/** Single place matching a Better Auth string user id against stored _id/id representations. */
-export function userIdFilter(id: string): Filter<Document> {
-  if (ObjectId.isValid(id)) {
-    const oid = new ObjectId(id);
-    return { $or: [{ _id: oid }, { _id: id }, { id }] } as Filter<Document>;
-  }
-  return { $or: [{ _id: id }, { id }] } as Filter<Document>;
 }
 
 export async function getUserById(id: string): Promise<SerializedUser | null> {

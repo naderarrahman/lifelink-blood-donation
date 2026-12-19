@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Db } from "mongodb";
-import { ensureIndexes } from "./database.js";
+import { ObjectId, type Db } from "mongodb";
+import { ensureIndexes, findUserById, userIdFilter } from "./database.js";
 
 function stubDb(failTimes: number) {
   let calls = 0;
@@ -30,4 +30,80 @@ test("ensureIndexes resolves once creation succeeds", async () => {
   const { db, calls } = stubDb(0);
   await ensureIndexes(db);
   assert.equal(calls(), 6);
+});
+
+function stubUserDb(match: (filter: Record<string, unknown>) => Record<string, unknown> | null) {
+  const collections: string[] = [];
+  const filters: unknown[] = [];
+  const db = {
+    collection: (name: string) => {
+      collections.push(name);
+      return {
+        findOne: async (filter: unknown) => { filters.push(filter); return match(filter as Record<string, unknown>); },
+      };
+    },
+  } as unknown as Db;
+  return { db, collections, filters };
+}
+const isOidClause = (f: Record<string, unknown>) => f._id instanceof ObjectId;
+
+test("userIdFilter matches ObjectId-shaped and plain string ids", () => {
+  const f1 = userIdFilter("507f1f77bcf86cd799439011") as { $or: Record<string, unknown>[] };
+  assert.equal(f1.$or.length, 3);
+  assert.deepEqual(f1.$or, [
+    { _id: new ObjectId("507f1f77bcf86cd799439011") },
+    { _id: "507f1f77bcf86cd799439011" },
+    { id: "507f1f77bcf86cd799439011" },
+  ]);
+  const f2 = userIdFilter("betterauth-id-1") as { $or: Record<string, unknown>[] };
+  assert.equal(f2.$or.length, 2);
+  assert.deepEqual(f2.$or, [{ _id: "betterauth-id-1" }, { id: "betterauth-id-1" }]);
+});
+
+const HEX_ID = "507f1f77bcf86cd799439011";
+
+test("findUserById: string _id match takes precedence and lookup stops immediately", async () => {
+  const stringDoc = { _id: HEX_ID, name: "StringIdUser" };
+  const { db, collections, filters } = stubUserDb((f) =>
+    f._id === HEX_ID ? stringDoc : isOidClause(f) ? { _id: new ObjectId(HEX_ID), name: "OidUser" } : { id: HEX_ID, name: "IdFieldUser" });
+  const out = await findUserById(db, HEX_ID);
+  assert.equal(out, stringDoc);
+  assert.deepEqual(collections, filters.map(() => "user"));
+  assert.deepEqual(filters, [{ _id: HEX_ID }]);
+});
+
+test("findUserById: ObjectId _id is checked second when the string _id lookup misses", async () => {
+  const oidDoc = { _id: new ObjectId(HEX_ID), name: "OidUser" };
+  const { db, collections, filters } = stubUserDb((f) =>
+    isOidClause(f) ? oidDoc : "id" in f ? { id: HEX_ID, name: "IdFieldUser" } : null);
+  const out = await findUserById(db, HEX_ID);
+  assert.equal(out, oidDoc);
+  assert.deepEqual(collections, filters.map(() => "user"));
+  assert.deepEqual(filters, [{ _id: HEX_ID }, { _id: new ObjectId(HEX_ID) }]);
+});
+
+test("findUserById: id field is checked last", async () => {
+  const idDoc = { id: HEX_ID, name: "IdFieldUser" };
+  const { db, collections, filters } = stubUserDb((f) => ("id" in f ? idDoc : null));
+  const out = await findUserById(db, HEX_ID);
+  assert.equal(out, idDoc);
+  assert.deepEqual(collections, filters.map(() => "user"));
+  assert.deepEqual(filters, [{ _id: HEX_ID }, { _id: new ObjectId(HEX_ID) }, { id: HEX_ID }]);
+});
+
+test("findUserById: invalid ObjectId id skips the ObjectId lookup", async () => {
+  const idDoc = { id: "betterauth-id-1", name: "PlainUser" };
+  const { db, collections, filters } = stubUserDb((f) => ("id" in f ? idDoc : null));
+  const out = await findUserById(db, "betterauth-id-1");
+  assert.equal(out, idDoc);
+  assert.deepEqual(collections, filters.map(() => "user"));
+  assert.deepEqual(filters, [{ _id: "betterauth-id-1" }, { id: "betterauth-id-1" }]);
+});
+
+test("findUserById: all misses return null after exhausting the candidates in order", async () => {
+  const { db, collections, filters } = stubUserDb(() => null);
+  const out = await findUserById(db, HEX_ID);
+  assert.equal(out, null);
+  assert.deepEqual(collections, filters.map(() => "user"));
+  assert.deepEqual(filters, [{ _id: HEX_ID }, { _id: new ObjectId(HEX_ID) }, { id: HEX_ID }]);
 });
