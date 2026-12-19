@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { getDb, serializeRequest } from "../../config/database.js";
 import { ApiError, REQUEST_STATUSES, canTransition, createRequestSchema, pagination, parse, statusSchema, updateRequestSchema } from "../../shared/domain.js";
+import { paginateMeta } from "../../shared/utils/pagination.js";
 import { asyncH, ok, requireActive, requireAuth, requireRole } from "../../middleware/index.js";
 
 export const requestsRouter = Router();
@@ -24,7 +25,7 @@ const listHandler = (scope: "public" | "mine" | "all") => asyncH(async (req, res
     db.collection("donationRequests").find(f).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
     db.collection("donationRequests").countDocuments(f),
   ]);
-  ok(res, { items: docs.map(ser), pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
+  ok(res, { items: docs.map(ser), pagination: paginateMeta(total, page, limit) });
 });
 
 requestsRouter.get("/donation-requests/public", listHandler("public"));

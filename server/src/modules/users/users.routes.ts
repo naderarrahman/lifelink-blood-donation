@@ -2,6 +2,7 @@ import { Router } from "express";
 import { ObjectId } from "mongodb";
 import { getDb, serializeUser, userIdOf } from "../../config/database.js";
 import { ApiError, BLOOD_GROUPS, adminUserSchema, pagination, parse, profileSchema } from "../../shared/domain.js";
+import { paginateMeta } from "../../shared/utils/pagination.js";
 import { asyncH, ok, requireActive, requireAuth, requireRole } from "../../middleware/index.js";
 
 export const usersRouter = Router();
@@ -33,7 +34,7 @@ usersRouter.get("/admin/users", requireAuth, requireRole("admin"), asyncH(async 
     db.collection("user").find(f).sort({ createdAt: -1 }).skip(skip).limit(limit).toArray(),
     db.collection("user").countDocuments(f),
   ]);
-  ok(res, { users: docs.map(serializeUser), pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } });
+  ok(res, { users: docs.map(serializeUser), pagination: paginateMeta(total, page, limit) });
 }));
 
 usersRouter.patch("/admin/users/:id", requireAuth, requireRole("admin"), asyncH(async (req, res) => {

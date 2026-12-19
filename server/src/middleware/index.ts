@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { ZodError } from "zod";
 import { env } from "../config/env.js";
 import { ApiError } from "../shared/domain.js";
 import { findUserById, getDb, serializeUser } from "../config/database.js";
@@ -47,12 +48,29 @@ export function rateLimit(limit: number, windowMs = 60_000, keyFn: (req: Request
     arr.push(now); hits.set(key, arr); next();
   };
 }
-export function asyncH(fn: (req: Request, res: Response) => Promise<unknown>) {
-  return (req: Request, res: Response, next: NextFunction) => { fn(req, res).then(() => {}).catch(next); };
+export { asyncH } from "../shared/utils/asyncHandler.js";
+export { requestLogger } from "../shared/utils/requestLogger.js";
+
+function fail(res: Response, status: number, code: string, message: string, details?: unknown) {
+  return res.status(status).json({ success: false, code, message, ...(details ? { errors: details } : {}) });
 }
+
+/**
+ * Centralized error formatting. Contract stays `{ success:false, message, errors? }`
+ * plus an additive `code`. Unknown errors are logged by name only and never
+ * exposed to clients (in any environment).
+ */
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
-  if (err instanceof ApiError) return res.status(err.status).json({ success: false, message: err.message, ...(err.details ? { errors: err.details } : {}) });
-  console.error("[error]", err instanceof Error ? err.message : err);
-  return res.status(500).json({ success: false, message: env.nodeEnv === "production" ? "Internal server error" : (err instanceof Error ? err.message : "Internal server error") });
+  if (err instanceof ApiError) return fail(res, err.status, err.code, err.message, err.details);
+  if (err instanceof ZodError) {
+    return fail(res, 400, "VALIDATION_FAILED", "Validation failed", err.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+  }
+  const e = err as { name?: string; code?: unknown; type?: string; status?: number } | null;
+  if (err instanceof SyntaxError || e?.type === "entity.parse.failed") {
+    return fail(res, 400, "BAD_REQUEST", "Invalid JSON body");
+  }
+  if (e?.code === 11000) return fail(res, 409, "CONFLICT", "Resource already exists");
+  console.error("[error]", err instanceof Error ? err.name : "unknown error");
+  return fail(res, 500, "INTERNAL_ERROR", "Internal server error");
 }
 export const ok = (res: Response, data: unknown, status = 200) => res.status(status).json({ success: true, data });

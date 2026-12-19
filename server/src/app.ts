@@ -8,11 +8,12 @@ import { donorSearchRouter } from "./modules/donor-search/donor-search.routes.js
 import { requestsRouter } from "./modules/donation-requests/requests.routes.js";
 import { fundingRouter, webhookHandler } from "./modules/funding/funding.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
-import { asyncH, errorHandler, ok } from "./middleware/index.js";
+import { asyncH, errorHandler, ok, requestLogger } from "./middleware/index.js";
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(requestLogger());
   app.use(cors({ origin: env.clientUrl, credentials: true, methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"] }));
   // Webhook needs the raw body — must precede express.json()
   app.post("/api/webhooks/stripe", express.raw({ type: "application/json", limit: "1mb" }), webhookHandler);

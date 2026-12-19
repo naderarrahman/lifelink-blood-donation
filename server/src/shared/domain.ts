@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import { ApiError } from "./errors/ApiError.js";
-export { ApiError };
+import { pagination } from "./utils/pagination.js";
+export { ApiError, pagination };
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export const REQUEST_STATUSES = ["pending", "inprogress", "done", "canceled"] as const;
 export const ROLES = ["donor", "volunteer", "admin"] as const;
@@ -57,11 +58,6 @@ export function canTransition(actorRole: string, isOwner: boolean, from: string,
   if (isOwner) return from === "inprogress" && (to === "done" || to === "canceled");
   return false;
 }
-export const pagination = (q: Record<string, unknown>) => {
-  const page = Math.max(1, Number(q.page ?? 1) || 1);
-  const limit = Math.min(100, Math.max(1, Number(q.limit ?? 10) || 10));
-  return { page, limit, skip: (page - 1) * limit };
-};
 export function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   const r = schema.safeParse(data);
   if (!r.success) throw new ApiError(400, "Validation failed", r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
