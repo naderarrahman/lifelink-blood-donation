@@ -1,0 +1,84 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Droplet, HandCoins, Users } from "lucide-react";
+import {api, errMsg } from "@/lib/api";
+import { useProfile } from "@/components/hooks";
+import { RequestTable } from "@/components/RequestTable";
+import { ErrorBanner, Spinner } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import type { AdminStats, DonationRequest } from "@/lib/types";
+
+export default function DashboardHome() {
+  const { profile, ready } = useProfile();
+  const [recent, setRecent] = useState<DonationRequest[]>([]);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState("");
+  const role = profile?.role;
+  const load = async () => {
+    if (!profile) return; setLoading(true);
+    try {
+      if (role === "donor") setRecent(await api.get<DonationRequest[]>("/api/dashboard/recent"));
+      else { setStats(await api.get<AdminStats>("/api/dashboard/stats")); setRecent([]); }
+    } catch (e) { setErr(errMsg(e, "Could not load dashboard.")); } finally { setLoading(false); }
+  };
+  useEffect(() => { if (profile) load(); }, [profile?.id, role]); // eslint-disable-line
+  if (!ready || !profile) return <Spinner label="Loading dashboard…" />;
+  const maxDay = Math.max(1, ...(stats?.dailyLast30.map((d) => d.count) ?? [1]));
+  return (
+    <div>
+      <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">Welcome back, {profile.name}</h1>
+      <p className="mt-1 text-sm capitalize text-muted-foreground">{profile.role} dashboard{profile.status === "blocked" ? " · your account is blocked — creating and claiming donations is disabled" : ""}</p>
+      {err ? <div className="mt-4"><ErrorBanner message={err} /></div> : null}
+      {loading ? <Spinner label="Loading…" /> : profile.role === "donor" ? (
+        <>
+          {recent.length > 0 ? (
+            <section aria-labelledby="recent" className="mt-6">
+              <h2 id="recent" className="font-heading text-lg font-bold">Your 3 most recent donation requests</h2>
+              <div className="mt-3"><RequestTable items={recent} profile={profile} mode="mine" onChanged={load} /></div>
+              <Link href="/dashboard/my-donation-requests" className="mt-4 inline-block"><Button variant="outline">View my all request</Button></Link>
+            </section>
+          ) : (
+            <div className="mt-6 rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center">
+              <p className="font-heading font-bold">You have not created a donation request yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">When you do, your three most recent requests will appear here.</p>
+              <Link href="/dashboard/create-donation-request" className="mt-4 inline-block"><Button>Create a request</Button></Link>
+            </div>
+          )}
+        </>
+      ) : stats ? (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {[
+              { icon: Users, label: "Total Users (Donors)", value: stats.totalUsers },
+              { icon: HandCoins, label: "Total Funding", value: `$${stats.totalFunding.toFixed(2)}` },
+              { icon: Droplet, label: "Total Blood Donation Requests", value: stats.totalRequests },
+            ].map((c) => (
+              <div key={c.label} className="flex h-full items-center gap-4 rounded-xl border border-border bg-card p-5">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-[#881337]"><c.icon className="size-6" aria-hidden /></span>
+                <div><p className="font-heading text-2xl font-extrabold tabular-nums">{c.value}</p><p className="text-sm text-muted-foreground">{c.label}</p></div>
+              </div>
+            ))}
+          </div>
+          <section aria-labelledby="chart" className="mt-6 rounded-xl border border-border bg-card p-6">
+            <h2 id="chart" className="font-heading text-lg font-bold">Donation requests — last 30 days</h2>
+            <div className="mt-4 space-y-1.5" role="img" aria-label={`Daily request counts, busiest day ${maxDay}`}>
+              {stats.dailyLast30.map((d) => (
+                <div key={d.date} className="flex items-center gap-2 text-xs tabular-nums">
+                  <span className="w-20 shrink-0 text-muted-foreground">{d.date.slice(5)}</span>
+                  <span className="h-3 rounded bg-[#881337]/85" style={{ width: `${Math.max(2, (d.count / maxDay) * 70)}%` }} aria-hidden />
+                  <span className="font-semibold">{d.count}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 flex flex-wrap gap-2 text-xs">
+              {Object.entries(stats.byStatus).map(([k, v]) => <span key={k} className="rounded-full border border-border bg-secondary px-2.5 py-1 font-semibold capitalize">{k}: {v}</span>)}
+            </p>
+            <Link href="/dashboard/all-blood-donation-request" className="mt-4 inline-block"><Button variant="outline">View all blood donation requests</Button></Link>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}
