@@ -31,7 +31,7 @@ fundingRouter.post("/funding/checkout", requireAuth, requireActive, asyncH(async
     line_items: [{ price_data: { currency: "usd", unit_amount: Math.round(amount * 100), product_data: { name: "LifeLink Blood Donation Fund" } }, quantity: 1 }],
     success_url: `${env.clientUrl}/funding?payment=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.clientUrl}/funding?payment=cancelled`,
-    metadata: { userId: req.userId!, userName: req.authUser.name, userEmail: req.authUser.email },
+    metadata: { userId: req.userId!, userName: req.authUser!.name, userEmail: req.authUser!.email },
   });
   ok(res, { url: session.url, sessionId: session.id }, 201);
 }));
@@ -45,7 +45,7 @@ fundingRouter.post("/funding/verify", requireAuth, requireActive, asyncH(async (
   if (session.metadata?.userId !== req.userId) throw new ApiError(403, "Session does not belong to you");
   if (session.payment_status !== "paid") throw new ApiError(402, "Payment not completed");
   const amount = (session.amount_total ?? 0) / 100;
-  await upsertFunding({ transactionId: session.id, userId: req.userId!, userName: req.authUser.name, userEmail: req.authUser.email, amount });
+  await upsertFunding({ transactionId: session.id, userId: req.userId!, userName: req.authUser!.name, userEmail: req.authUser!.email, amount });
   ok(res, { verified: true, amount });
 }));
 

@@ -74,7 +74,7 @@ usersRouter.get("/dashboard/stats", requireAuth, requireRole("admin", "volunteer
 
 usersRouter.get("/dashboard/recent", requireAuth, requireRole("donor", "volunteer", "admin"), asyncH(async (req, res) => {
   const db = await getDb();
-  const docs = req.authUser.role === "donor"
+  const docs = req.authUser!.role === "donor"
     ? await db.collection("donationRequests").find({ requesterId: req.userId }).sort({ createdAt: -1 }).limit(3).toArray()
     : await db.collection("donationRequests").find({}).sort({ createdAt: -1 }).limit(3).toArray();
   ok(res, docs.map((d: any) => ({ ...d, id: String(d._id), _id: undefined })));

@@ -41,7 +41,7 @@ requestsRouter.post("/donation-requests", requireAuth, requireActive, asyncH(asy
   const db = await getDb();
   const now = new Date();
   const doc = {
-    requesterId: req.userId, requesterName: req.authUser.name, requesterEmail: req.authUser.email,
+    requesterId: req.userId, requesterName: req.authUser!.name, requesterEmail: req.authUser!.email,
     ...body, status: "pending", donor: null, createdAt: now, updatedAt: now,
   };
   const r = await db.collection("donationRequests").insertOne(doc as any);
@@ -50,8 +50,8 @@ requestsRouter.post("/donation-requests", requireAuth, requireActive, asyncH(asy
 
 requestsRouter.patch("/donation-requests/:id", requireAuth, requireActive, asyncH(async (req, res) => {
   const db = await getDb(); const doc = await load(db, String(req.params.id));
-  const isAdmin = req.authUser.role === "admin";
-  if (req.authUser.role === "volunteer") throw new ApiError(403, "Volunteers can only update donation status");
+  const isAdmin = req.authUser!.role === "admin";
+  if (req.authUser!.role === "volunteer") throw new ApiError(403, "Volunteers can only update donation status");
   if (!isAdmin && doc.requesterId !== req.userId) throw new ApiError(403, "You can only edit your own requests");
   const body = parse(updateRequestSchema, req.body ?? {});
   if (!Object.keys(body).length) throw new ApiError(400, "No fields to update");
@@ -62,8 +62,8 @@ requestsRouter.patch("/donation-requests/:id", requireAuth, requireActive, async
 
 requestsRouter.delete("/donation-requests/:id", requireAuth, requireActive, asyncH(async (req, res) => {
   const db = await getDb(); const doc = await load(db, String(req.params.id));
-  const isAdmin = req.authUser.role === "admin";
-  if (req.authUser.role === "volunteer") throw new ApiError(403, "Volunteers cannot delete requests");
+  const isAdmin = req.authUser!.role === "admin";
+  if (req.authUser!.role === "volunteer") throw new ApiError(403, "Volunteers cannot delete requests");
   if (!isAdmin && doc.requesterId !== req.userId) throw new ApiError(403, "You can only delete your own requests");
   await db.collection("donationRequests").deleteOne({ _id: doc._id });
   ok(res, { deleted: true });
@@ -73,7 +73,7 @@ requestsRouter.delete("/donation-requests/:id", requireAuth, requireActive, asyn
 requestsRouter.post("/donation-requests/:id/claim", requireAuth, requireActive, asyncH(async (req, res) => {
   const db = await getDb(); const doc = await load(db, String(req.params.id));
   if (doc.requesterId === req.userId) throw new ApiError(400, "You cannot donate to your own request");
-  const donor = { id: req.userId, name: req.authUser.name, email: req.authUser.email };
+  const donor = { id: req.userId, name: req.authUser!.name, email: req.authUser!.email };
   const r = await db.collection("donationRequests").findOneAndUpdate(
     { _id: doc._id, status: "pending" },
     { $set: { status: "inprogress", donor, updatedAt: new Date() } },
@@ -86,11 +86,11 @@ requestsRouter.patch("/donation-requests/:id/status", requireAuth, requireActive
   const { status } = parse(statusSchema, req.body ?? {});
   const db = await getDb(); const doc = await load(db, String(req.params.id));
   const isOwner = doc.requesterId === req.userId;
-  if (!canTransition(req.authUser.role, isOwner, doc.status, status)) throw new ApiError(403, `Transition ${doc.status} -> ${status} is not allowed for your role`);
+  if (!canTransition(req.authUser!.role, isOwner, doc.status, status)) throw new ApiError(403, `Transition ${doc.status} -> ${status} is not allowed for your role`);
   const $set: Record<string, unknown> = { status, updatedAt: new Date() };
   // volunteer/admin pending->inprogress without a donor records the actor as donor
-  if (status === "inprogress" && (req.authUser.role === "admin" || req.authUser.role === "volunteer") && !doc.donor) {
-    $set.donor = { id: req.userId, name: req.authUser.name, email: req.authUser.email };
+  if (status === "inprogress" && (req.authUser!.role === "admin" || req.authUser!.role === "volunteer") && !doc.donor) {
+    $set.donor = { id: req.userId, name: req.authUser!.name, email: req.authUser!.email };
   }
   const r = await db.collection("donationRequests").findOneAndUpdate(
     { _id: doc._id, status: doc.status }, { $set }, { returnDocument: "after" });

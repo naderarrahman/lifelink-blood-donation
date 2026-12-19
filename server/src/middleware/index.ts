@@ -5,37 +5,68 @@ import { env } from "../config/env.js";
 import { ApiError } from "../shared/domain.js";
 import { findUserById, getDb, serializeUser } from "../config/database.js";
 
-declare global { namespace Express { interface Request { authUser?: any; userId?: string } } }
 export type AnyUser = ReturnType<typeof serializeUser>;
+export type AuthenticatedUser = AnyUser;
+
+declare global { namespace Express { interface Request { authUser?: AuthenticatedUser; userId?: string } } }
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 const getJwks = () => (jwks ??= createRemoteJWKSet(new URL(env.jwksUrl)));
 
-export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
-  try {
-    const header = req.headers.authorization ?? "";
-    if (!header.startsWith("Bearer ")) throw new ApiError(401, "Missing bearer token");
-    const token = header.slice(7);
-    let payload;
-    try { payload = await jwtVerify(token, getJwks(), { issuer: env.jwtIssuer, audience: env.jwtAudience }); }
-    catch { throw new ApiError(401, "Invalid or expired token"); }
-    const sub = String(payload.payload.sub ?? (payload.payload as any).id ?? "");
-    if (!sub) throw new ApiError(401, "Invalid token subject");
-    const db = await getDb();
-    const raw = await findUserById(db, sub);
-    if (!raw) throw new ApiError(401, "User not found");
-    req.userId = sub;
-    req.authUser = serializeUser(raw as any);
-    next();
-  } catch (e) { next(e); }
+/** Only the standard `sub` claim identifies the user; custom claims (e.g. `id`) are never accepted. */
+export function subjectFromPayload(payload: Record<string, unknown>): string {
+  const sub = payload.sub;
+  if (typeof sub !== "string" || !sub) throw new ApiError(401, "Invalid token subject");
+  return sub;
 }
+
+/** Default JWT verification: signature via JWKS + exp/iss/aud enforced by jose. Returns the subject. */
+async function verifyBearerToken(token: string): Promise<string> {
+  let payload;
+  try { payload = await jwtVerify(token, getJwks(), { issuer: env.jwtIssuer, audience: env.jwtAudience }); }
+  catch { throw new ApiError(401, "Invalid or expired token"); }
+  return subjectFromPayload(payload.payload);
+}
+
+/** Dependencies are injectable so unit tests can mock JWT verification and user resolution. */
+export interface AuthDeps {
+  verifyToken: (token: string) => Promise<string>;
+  resolveUser: (sub: string) => Promise<Record<string, unknown> | null>;
+}
+
+export function createRequireAuth(deps: AuthDeps) {
+  return async function requireAuth(req: Request, _res: Response, next: NextFunction) {
+    try {
+      const header = req.headers.authorization ?? "";
+      if (!header.startsWith("Bearer ")) throw new ApiError(401, "Missing bearer token");
+      const token = header.slice(7).trim();
+      if (!token) throw new ApiError(401, "Missing bearer token");
+      const sub = await deps.verifyToken(token);
+      // The string subject is used as-is (never blindly converted to ObjectId);
+      // findUserById tries the stored _id/id representations.
+      const raw = await deps.resolveUser(sub);
+      if (!raw) throw new ApiError(401, "User not found");
+      req.userId = sub;
+      // serializeUser whitelists fields — password hashes/tokens never reach req.authUser.
+      req.authUser = serializeUser(raw);
+      next();
+    } catch (e) { next(e); }
+  };
+}
+
+export const requireAuth = createRequireAuth({
+  verifyToken: verifyBearerToken,
+  resolveUser: async (sub) => findUserById(await getDb(), sub) as Promise<Record<string, unknown> | null>,
+});
 /** Optional auth: attaches user when a valid token is present, never rejects. */
 export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   if (!req.headers.authorization?.startsWith("Bearer ")) return next();
   requireAuth(req, _res, (err?: unknown) => { if (err) { req.authUser = undefined; req.userId = undefined; } next(); });
 }
-export const requireRole = (...roles: string[]) => (req: Request, _res: Response, next: NextFunction) =>
-  req.authUser && roles.includes(req.authUser.role) ? next() : next(new ApiError(403, "Forbidden"));
+export const requireRole = (...roles: string[]) => (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.authUser) return next(new ApiError(401, "Authentication required"));
+  return roles.includes(req.authUser.role) ? next() : next(new ApiError(403, "Forbidden"));
+};
 export const requireActive = (req: Request, _res: Response, next: NextFunction) =>
   req.authUser?.status === "blocked" ? next(new ApiError(403, "Blocked users cannot perform this action")) : next();
 
