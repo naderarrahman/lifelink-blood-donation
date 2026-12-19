@@ -6,7 +6,8 @@ import { chatbotRouter } from "./modules/chatbot/chatbot.routes.js";
 import { contactRouter } from "./modules/contact/contact.routes.js";
 import { donorSearchRouter } from "./modules/donor-search/donor-search.routes.js";
 import { requestsRouter } from "./modules/donation-requests/requests.routes.js";
-import { fundingRouter, webhookHandler } from "./modules/funding/funding.routes.js";
+import { fundingRouter } from "./modules/funding/funding.routes.js";
+import { webhookHandler } from "./modules/funding/funding.controller.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { asyncH, errorHandler, ok, requestLogger } from "./middleware/index.js";
 
