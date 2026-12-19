@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsx --test src/domain.test.ts src/config/env.test.ts src/config/database.test.ts src/shared/utils.test.ts src/middleware/auth.test.ts src/modules/users/users.service.test.ts src/modules/donation-requests/requests.service.test.ts src/modules/funding/funding.service.test.ts src/modules/donor-search/donor-search.service.test.ts",
+    "test": "tsx --test src/domain.test.ts src/config/env.test.ts src/config/database.test.ts src/shared/utils.test.ts src/middleware/auth.test.ts src/modules/users/users.service.test.ts src/modules/donation-requests/requests.service.test.ts src/modules/funding/funding.service.test.ts src/modules/donor-search/donor-search.service.test.ts src/modules/chatbot/chatbot.service.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
