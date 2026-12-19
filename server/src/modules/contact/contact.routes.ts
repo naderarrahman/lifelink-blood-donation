@@ -1,15 +1,9 @@
 import { Router } from "express";
-import { getDb } from "../../config/database.js";
-import { contactSchema, parse } from "../../shared/domain.js";
-import { asyncH, ok, rateLimit } from "../../middleware/index.js";
+import { asyncH, rateLimit } from "../../middleware/index.js";
+import { postContactMessage } from "./contact.controller.js";
 
 export const contactRouter = Router();
 
-contactRouter.post("/contact", rateLimit(10), asyncH(async (req, res) => {
-  const body = parse(contactSchema, req.body ?? {});
-  const db = await getDb();
-  const r = await db.collection("contactMessages").insertOne({ ...body, createdAt: new Date() } as any);
-  ok(res, { id: String(r.insertedId) }, 201);
-}));
+contactRouter.post("/contact", rateLimit(10), asyncH(postContactMessage));
 
 
