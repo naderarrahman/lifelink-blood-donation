@@ -20,7 +20,7 @@ function LoginForm() {
       const { error } = await signIn.email({ email, password });
       if (error) throw new Error(error.message || "Invalid email or password");
       const next = params.get("next");
-      router.push(next && next.startsWith("/") ? next : "/dashboard");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
       router.refresh();
     } catch (ex) { setErr(errMsg(ex, "Login failed. Please try again.")); }
     finally { setBusy(false); }
