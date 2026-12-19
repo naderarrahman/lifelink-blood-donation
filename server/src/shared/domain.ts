@@ -26,8 +26,8 @@ export const updateRequestSchema = reqFields.partial();
 export const statusSchema = z.object({ status: z.enum(REQUEST_STATUSES) });
 export const profileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
-  avatar: z.string().url().max(500).optional(),
-  image: z.string().url().max(500).optional(),
+  avatar: z.string().url().max(500).refine((v) => /^https?:\/\//i.test(v), "Must be an http(s) URL").optional(),
+  image: z.string().url().max(500).refine((v) => /^https?:\/\//i.test(v), "Must be an http(s) URL").optional(),
   bloodGroup: bloodGroup.optional(),
   district: z.string().trim().min(2).max(80).optional(),
   upazila: z.string().trim().min(2).max(80).optional(),
