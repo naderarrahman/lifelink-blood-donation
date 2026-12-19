@@ -15,7 +15,7 @@ export function BrandMark() {
   );
 }
 export function Navbar() {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const router = useRouter();
   const user = session?.user as { name: string; email: string; image?: string | null } | undefined;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,7 +34,7 @@ export function Navbar() {
         <BrandMark />
         <div className="hidden items-center gap-6 md:flex">
           {links}
-          {!user ? (
+          {isPending ? null : !user ? (
             <span className="flex items-center gap-2">
               <Link href="/register"><Button variant="outline">Register</Button></Link>
               <Link href="/login"><Button>Login</Button></Link>
@@ -64,7 +64,7 @@ export function Navbar() {
         <div className="border-t border-border bg-white px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3">
             {links}
-            {!user ? <span className="flex gap-2"><Link href="/login" onClick={() => setMenuOpen(false)}><Button>Login</Button></Link><Link href="/register" onClick={() => setMenuOpen(false)}><Button variant="outline">Register</Button></Link></span>
+            {isPending ? null : !user ? <span className="flex gap-2"><Link href="/login" onClick={() => setMenuOpen(false)}><Button>Login</Button></Link><Link href="/register" onClick={() => setMenuOpen(false)}><Button variant="outline">Register</Button></Link></span>
               : <span className="flex gap-2"><Link href="/dashboard" onClick={() => setMenuOpen(false)}><Button>Dashboard</Button></Link><Button variant="outline" onClick={logout}>Logout</Button></span>}
           </div>
         </div>
