@@ -39,7 +39,8 @@ export default function DashboardHome() {
               <div className="mt-3"><RequestTable items={recent} profile={profile} mode="mine" onChanged={load} /></div>
               <Link href="/dashboard/my-donation-requests" className="mt-4 inline-block"><Button variant="outline">View my all request</Button></Link>
             </section>
-          ) : (
+          ) : err ? null : (
+            // Empty state only after a successful zero-result response — never on fetch failure (G4).
             <div className="mt-6 rounded-xl border border-dashed border-border bg-card px-6 py-10 text-center">
               <p className="font-heading font-bold">You have not created a donation request yet</p>
               <p className="mt-1 text-sm text-muted-foreground">When you do, your three most recent requests will appear here.</p>
