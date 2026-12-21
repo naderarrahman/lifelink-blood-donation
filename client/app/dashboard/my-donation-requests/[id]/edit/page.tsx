@@ -22,6 +22,9 @@ export default function EditRequestPage() {
   if (!ready || !profile) return <Spinner label="Loading…" />;
   if (err) return <ErrorBanner message={err} />;
   if (!doc) return <Spinner label="Loading request…" />;
+  // Mirror backend update rules (volunteers cannot edit; only owner or admin may) — direct-URL access must not render the form.
+  const canEdit = profile.role !== "volunteer" && (profile.role === "admin" || doc.requesterId === profile.id);
+  if (!canEdit) return <div className="mx-auto max-w-3xl"><ErrorBanner message="You do not have permission to edit this request." /></div>;
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">Edit donation request</h1>
