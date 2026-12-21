@@ -54,6 +54,8 @@ export function buildCheckoutParams(amount: number, actor: ActorIdentity, client
     success_url: `${clientUrl}/funding?payment=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${clientUrl}/funding?payment=cancelled`,
     metadata: { userId: actor.userId, userName: actor.name, userEmail: actor.email },
+    // Prefill hosted Checkout with the authenticated account email (server-resolved; never from the request body).
+    ...(actor.email ? { customer_email: actor.email } : {}),
   };
 }
 

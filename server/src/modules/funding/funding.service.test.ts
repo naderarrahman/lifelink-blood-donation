@@ -46,12 +46,25 @@ test("checkout params: USD cents conversion, URLs, product name and metadata sha
   assert.equal(p.success_url, "https://app.example.com/funding?payment=success&session_id={CHECKOUT_SESSION_ID}");
   assert.equal(p.cancel_url, "https://app.example.com/funding?payment=cancelled");
   assert.deepEqual(p.metadata, { userId: "u1", userName: "Donor One", userEmail: "donor@example.com" });
+  // Email prefill comes from the authenticated actor only — no customer/customer_creation objects are created.
+  assert.equal(p.customer_email, "donor@example.com");
+  assert.ok(!("customer" in p) && !("customer_creation" in p));
 
   const { repo } = fakeRepo();
   const { stripe, calls } = fakeStripe();
   const out = await createCheckout(actor, { amount: 10 }, deps(repo, stripe));
   assert.deepEqual(out, { url: "https://checkout.stripe.test/pay", sessionId: "cs_test_1" });
   assert.equal((((calls.create!.line_items as unknown as Record<string, unknown>[])[0].price_data as Record<string, unknown>).unit_amount), 1000);
+  assert.equal(calls.create!.customer_email, "donor@example.com");
+});
+
+test("checkout params: empty actor email omits customer_email entirely; metadata unchanged", () => {
+  const p = buildCheckoutParams(10, { ...actor, email: "" }, "https://app.example.com");
+  assert.ok(!("customer_email" in p));
+  assert.deepEqual(p.metadata, { userId: "u1", userName: "Donor One", userEmail: "" });
+  assert.equal(p.mode, "payment");
+  assert.equal(p.success_url, "https://app.example.com/funding?payment=success&session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(p.cancel_url, "https://app.example.com/funding?payment=cancelled");
 });
 
 test("checkout rejects invalid amounts and unconfigured Stripe", async () => {
