@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { MessageCircleHeart, Send, X } from "lucide-react";
 import { api, ApiRequestError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -13,13 +13,21 @@ export function Chatbot() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [disclaimer, setDisclaimer] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  // Keep the newest message visible (P1): scroll only the message list, never the page.
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [msgs, open]);
   const send = async (text: string) => {
     const t = text.trim(); if (!t || busy) return;
     setError(""); setBusy(true);
     const history = msgs.slice(-6);
     setMsgs((m) => [...m, { role: "user", text: t }]); setInput("");
     try {
-      const r = await api.post<{ reply: string }>("/api/chatbot", { message: t, history });
+      const r = await api.post<{ reply: string; disclaimer?: string }>("/api/chatbot", { message: t, history });
+      setDisclaimer(r.disclaimer ?? "");
       setMsgs((m) => [...m, { role: "assistant", text: r.reply }]);
     } catch (e) {
       setError(e instanceof ApiRequestError ? e.message : "Chatbot unavailable.");
@@ -35,9 +43,15 @@ export function Chatbot() {
             <button aria-label="Close assistant" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-white/20"><X className="size-5" aria-hidden /></button>
           </header>
           <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">General education only. For personal medical advice, consult a healthcare professional — the assistant cannot diagnose.</p>
-          <div className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
+          <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
             {msgs.map((m, i) => (
-              <p key={i} className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm", m.role === "user" ? "ml-auto bg-[#881337] text-white" : "bg-secondary text-foreground")}>{m.text}</p>
+              <Fragment key={i}>
+                <p className={cn("max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm", m.role === "user" ? "ml-auto bg-[#881337] text-white" : "bg-secondary text-foreground")}>{m.text}</p>
+                {/* Server disclaimer (P2) shown once, beneath the latest assistant reply; persistent banner above remains. */}
+                {disclaimer && i === msgs.reduce((acc, mm, idx) => (mm.role === "assistant" ? idx : acc), -1) ? (
+                  <p className="max-w-[85%] text-xs text-muted-foreground">{disclaimer}</p>
+                ) : null}
+              </Fragment>
             ))}
             {busy ? <p className="text-sm text-muted-foreground">Thinking…</p> : null}
             {error ? <p role="alert" className="text-sm font-medium text-red-700">{error}</p> : null}
