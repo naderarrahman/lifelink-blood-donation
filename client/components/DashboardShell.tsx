@@ -9,19 +9,20 @@ import { RoleBadge, Spinner, UserStatusBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => { if (ready && !profile) router.replace("/login"); }, [ready, profile, router]);
   const [prevPath, setPrevPath] = useState(pathname);
   if (pathname !== prevPath) { setPrevPath(pathname); setOpen(false); }
-  if (!ready || !profile) return <Spinner label="Loading your dashboard…" />;
+  // Fail closed: no nav/actions until the authoritative profile (role) has settled.
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading your dashboard…" />;
   const role = profile.role;
   const nav = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, show: true },
     { href: "/dashboard/profile", label: "Profile", icon: User, show: true },
-    { href: "/dashboard/create-donation-request", label: "Create Donation Request", icon: PlusCircle, show: role !== "volunteer" || true },
+    { href: "/dashboard/create-donation-request", label: "Create Donation Request", icon: PlusCircle, show: role === "donor" || role === "admin" },
     { href: "/dashboard/my-donation-requests", label: "My Donation Requests", icon: Droplet, show: role === "donor" || role === "admin" },
     { href: "/dashboard/all-blood-donation-request", label: "All Blood Donation Requests", icon: HeartHandshake, show: role === "admin" || role === "volunteer" },
     { href: "/dashboard/all-users", label: "All Users", icon: Users, show: role === "admin" },

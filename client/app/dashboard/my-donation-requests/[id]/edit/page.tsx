@@ -9,21 +9,23 @@ import type { DonationRequest } from "@/lib/types";
 
 export default function EditRequestPage() {
   const { id } = useParams<{ id: string }>();
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   const [doc, setDoc] = useState<DonationRequest | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || profile.role === "volunteer") return;
     api.get<DonationRequest>(`/api/donation-requests/${id}`)
       .then(setDoc).catch((e) => setErr(errMsg(e, "Could not load this request.")));
   }, [profile?.id, id]); // eslint-disable-line
-  if (!ready || !profile) return <Spinner label="Loading…" />;
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
+  // VOL-03 fail-closed: volunteers get no edit form via direct URL, before any request data renders.
+  if (profile.role === "volunteer") return <div className="mx-auto max-w-3xl"><ErrorBanner message="You do not have permission to edit this request." /></div>;
   if (err) return <ErrorBanner message={err} />;
   if (!doc) return <Spinner label="Loading request…" />;
-  // Mirror backend update rules (volunteers cannot edit; only owner or admin may) — direct-URL access must not render the form.
-  const canEdit = profile.role !== "volunteer" && (profile.role === "admin" || doc.requesterId === profile.id);
+  // Mirror backend update rules (volunteers already excluded above; only owner or admin may) — direct-URL access must not render the form.
+  const canEdit = profile.role === "admin" || doc.requesterId === profile.id;
   if (!canEdit) return <div className="mx-auto max-w-3xl"><ErrorBanner message="You do not have permission to edit this request." /></div>;
   return (
     <div className="mx-auto max-w-3xl">

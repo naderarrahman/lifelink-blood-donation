@@ -11,11 +11,19 @@ interface SessionUserExtra { id?: string; image?: string | null; bloodGroup?: st
 export function useProfile() {
   const { data: session, isPending } = useSession();
   const [enriched, setEnriched] = useState<Profile | null>(null);
+  // True once the authoritative /api/users/me enrichment has settled (success or failure).
+  // Role-gated actions must wait for this so a session-derived default role never flashes
+  // unauthorized actions (e.g. Donate/Create) to a volunteer before enrichment resolves.
+  const [settledForId, setSettledForId] = useState<string | null>(null);
   const user = session?.user as ({ id: string; name: string; email: string } & SessionUserExtra) | undefined;
   useEffect(() => {
     if (!user) return;
+    const uid = user.id;
     let alive = true;
-    api.get<Profile>("/api/users/me").then((p) => { if (alive && p?.id) setEnriched(p); }).catch(() => {});
+    api.get<Profile>("/api/users/me")
+      .then((p) => { if (alive && p?.id) setEnriched(p); })
+      .catch(() => {})
+      .finally(() => { if (alive) setSettledForId(uid); });
     return () => { alive = false; };
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const base: Profile | null = user ? {
@@ -25,13 +33,13 @@ export function useProfile() {
     role: ((user.role as Profile["role"]) ?? "donor"), status: ((user.status as Profile["status"]) ?? "active"),
   } : null;
   const profile = enriched && base && enriched.id === base.id ? enriched : base;
-  return { profile, ready: !isPending, session };
+  return { profile, ready: !isPending, profileSettled: !!base && settledForId === base.id, session };
 }
 
 /** Guard for private pages: redirects only after the session has fully resolved. */
 export function useRequireAuth() {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   useEffect(() => { if (ready && !profile) router.replace("/login"); }, [ready, profile, router]);
-  return { profile, ready };
+  return { profile, ready, profileSettled };
 }

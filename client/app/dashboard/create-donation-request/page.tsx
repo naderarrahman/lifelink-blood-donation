@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {api, errMsg } from "@/lib/api";
 import { useProfile } from "@/components/hooks";
@@ -7,12 +7,18 @@ import { RequestForm } from "@/components/RequestForm";
 import { ErrorBanner, Spinner, SuccessBanner } from "@/components/ui";
 
 export default function CreateRequestPage() {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
-  if (!ready || !profile) return <Spinner label="Loading…" />;
+  const canCreate = profile?.role === "donor" || profile?.role === "admin";
+  // VOL-03: volunteers (and any non-donor/admin) must not reach the create form via direct URL (M12 backend also rejects with 403).
+  useEffect(() => {
+    if (profileSettled && profile && !canCreate) router.replace("/dashboard");
+  }, [profile, profileSettled, canCreate, router]);
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
+  if (!canCreate) return <Spinner label="Loading…" />;
   const blocked = profile.status === "blocked";
   return (
     <div className="mx-auto max-w-3xl">
