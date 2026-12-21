@@ -62,20 +62,30 @@ export function parseEnv(raw: Record<string, string | undefined>): ParsedEnv {
   const pick = (k: string) => { const v = raw[k]?.trim(); return v ? v : undefined; };
   const warnings: string[] = [];
 
-  // Placeholder webhook secrets (e.g. from .env.example) are treated as "not configured".
+  // Placeholder credentials (e.g. copied from .env.example) are treated as "not configured"
+  // and never reach external services. Warnings name variables only — never values.
+  const isPlaceholderWord = (v: string) => /replace|placeholder/i.test(v);
   const webhookRaw = pick("STRIPE_WEBHOOK_SECRET");
-  const isPlaceholderWebhook = !!webhookRaw && (!/^whsec_/.test(webhookRaw) || webhookRaw.includes("replace"));
+  const isPlaceholderWebhook = !!webhookRaw && (!/^whsec_/.test(webhookRaw) || isPlaceholderWord(webhookRaw));
   if (isPlaceholderWebhook) warnings.push("STRIPE_WEBHOOK_SECRET is a placeholder; webhook verification is disabled");
   else if (!webhookRaw) warnings.push("STRIPE_WEBHOOK_SECRET is not set; webhook verification is disabled");
+
+  const stripeRaw = pick("STRIPE_SECRET_KEY");
+  const isPlaceholderStripe = !!stripeRaw && (!/^(sk|rk)_(live|test)_/.test(stripeRaw) || isPlaceholderWord(stripeRaw));
+  if (isPlaceholderStripe) warnings.push("STRIPE_SECRET_KEY is a placeholder; Stripe features are disabled");
+
+  const geminiRaw = pick("GEMINI_API_KEY");
+  const isPlaceholderGemini = !!geminiRaw && (isPlaceholderWord(geminiRaw) || /example|your[-_]/i.test(geminiRaw));
+  if (isPlaceholderGemini) warnings.push("GEMINI_API_KEY is a placeholder; AI chatbot is disabled");
 
   const parsed = schema.safeParse({
     PORT: pick("PORT"), NODE_ENV: pick("NODE_ENV"), MONGODB_URI: pick("MONGODB_URI"),
     MONGODB_DB_NAME: pick("MONGODB_DB_NAME"), BETTER_AUTH_JWKS_URL: pick("BETTER_AUTH_JWKS_URL"),
     JWT_ISSUER: pick("JWT_ISSUER"), JWT_AUDIENCE: pick("JWT_AUDIENCE"), CLIENT_URL: pick("CLIENT_URL"),
     SERVER_URL: pick("SERVER_URL"), IMGBB_API_KEY: pick("IMGBB_API_KEY"),
-    STRIPE_SECRET_KEY: pick("STRIPE_SECRET_KEY"),
+    STRIPE_SECRET_KEY: isPlaceholderStripe ? undefined : stripeRaw,
     STRIPE_WEBHOOK_SECRET: isPlaceholderWebhook ? undefined : webhookRaw,
-    GEMINI_API_KEY: pick("GEMINI_API_KEY"), GEMINI_MODEL: pick("GEMINI_MODEL"),
+    GEMINI_API_KEY: isPlaceholderGemini ? undefined : geminiRaw, GEMINI_MODEL: pick("GEMINI_MODEL"),
   });
   if (!parsed.success) {
     const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "env"} (${i.message})`).join("; ");
@@ -90,7 +100,10 @@ export function parseEnv(raw: Record<string, string | undefined>): ParsedEnv {
   }
   if (!d.MONGODB_URI) warnings.push("MONGODB_URI is not set; database routes will return 503");
   for (const [name, val] of [["IMGBB_API_KEY", d.IMGBB_API_KEY], ["STRIPE_SECRET_KEY", d.STRIPE_SECRET_KEY], ["GEMINI_API_KEY", d.GEMINI_API_KEY]] as const) {
-    if (!val) warnings.push(`${name} is not set; related feature is disabled`);
+    // Placeholder values were already warned about above; avoid a duplicate "not set" warning.
+    if (!val && name !== "STRIPE_SECRET_KEY" && name !== "GEMINI_API_KEY") warnings.push(`${name} is not set; related feature is disabled`);
+    else if (!val && name === "STRIPE_SECRET_KEY" && !isPlaceholderStripe) warnings.push(`${name} is not set; related feature is disabled`);
+    else if (!val && name === "GEMINI_API_KEY" && !isPlaceholderGemini) warnings.push(`${name} is not set; related feature is disabled`);
   }
   return {
     env: {

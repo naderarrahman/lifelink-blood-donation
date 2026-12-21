@@ -15,13 +15,20 @@ export function getDb(): Promise<Db> {
     });
     client = c;
     dbPromise = c.connect()
-      .then(() => c.db(env.dbName))
-      .catch(async () => {
+      .then(async () => {
+        const db = c.db(env.dbName);
+        // Indexes are part of connection readiness: every consumer (regular server,
+        // Vercel serverless entry, auth lookup, repositories) awaits them via getDb()
+        // before any query can depend on them. ensureIndexes is memoized/idempotent.
+        await ensureIndexes(db);
+        return db;
+      })
+      .catch(async (e) => {
         // Reset state so the next getDb() retries instead of reusing a rejected promise.
         dbPromise = null; indexesPromise = null;
         if (client === c) client = null;
         await c.close().catch(() => {});
-        throw new ApiError(503, "Database connection failed");
+        throw e instanceof ApiError ? e : new ApiError(503, "Database connection failed");
       });
   }
   return dbPromise;
@@ -30,6 +37,13 @@ export async function closeDb() {
   dbPromise = null; indexesPromise = null;
   const c = client; client = null;
   await c?.close().catch(() => {});
+}
+
+/** Connect (once) and ensure indexes — the startup/readiness handshake for both entry points. */
+export async function initDatabase(resolveDb: () => Promise<Db> = getDb): Promise<Db> {
+  const db = await resolveDb();
+  await ensureIndexes(db);
+  return db;
 }
 
 /** Idempotent + memoized: concurrent/repeat calls share one run; failures may be retried. */

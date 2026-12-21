@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ObjectId, type Db } from "mongodb";
-import { ensureIndexes, findUserById, userIdFilter } from "./database.js";
+import { closeDb, ensureIndexes, findUserById, initDatabase, userIdFilter } from "./database.js";
 
 function stubDb(failTimes: number) {
   let calls = 0;
@@ -30,6 +30,39 @@ test("ensureIndexes resolves once creation succeeds", async () => {
   const { db, calls } = stubDb(0);
   await ensureIndexes(db);
   assert.equal(calls(), 6);
+});
+
+test("A04 initDatabase resolves the db only after ensuring all indexes (incl. unique transactionId)", async () => {
+  await closeDb(); // reset memoized index state from earlier tests
+  const seen: string[] = [];
+  const db = {
+    collection: (name: string) => ({
+      createIndex: async (fields: Record<string, number>, opts?: { unique?: boolean }) => {
+        seen.push(`${name}:${JSON.stringify(fields)}${opts?.unique ? ":unique" : ""}`);
+        return "ok";
+      },
+    }),
+  } as unknown as Db;
+  const out = await initDatabase(async () => db);
+  assert.equal(out, db);
+  assert.equal(seen.length, 6);
+  assert.ok(seen.some((s) => s === 'fundings:{"transactionId":1}:unique'));
+  // Memoized: a repeat init shares the same run instead of recreating indexes.
+  await initDatabase(async () => db);
+  assert.equal(seen.length, 6);
+});
+
+test("A04 initDatabase propagates sanitized index failures and allows retry", async () => {
+  await closeDb();
+  const failing = stubDb(Number.POSITIVE_INFINITY);
+  await assert.rejects(
+    initDatabase(async () => failing.db),
+    (e: Error) => e.message === "Database index setup failed" && !e.message.includes("secret"),
+  );
+  const ok = stubDb(0);
+  await initDatabase(async () => ok.db);
+  assert.equal(ok.calls(), 6);
+  await closeDb();
 });
 
 function stubUserDb(match: (filter: Record<string, unknown>) => Record<string, unknown> | null) {

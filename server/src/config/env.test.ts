@@ -63,6 +63,31 @@ test("JWKS/issuer/client URLs must be http(s); JWKS must be https in production"
   assert.ok(prod.env.jwksUrl.startsWith("https://"));
 });
 
+test("A04 placeholder Stripe secret key is treated as not configured and never sent to Stripe", () => {
+  const { env, warnings } = parseEnv({ STRIPE_SECRET_KEY: "sk_test_replace_me" });
+  assert.equal(env.stripeSecret, "");
+  assert.ok(warnings.some((w) => w.includes("STRIPE_SECRET_KEY") && w.includes("placeholder")));
+  assert.ok(!warnings.join(" ").includes("sk_test_replace_me"));
+
+  const garbage = parseEnv({ STRIPE_SECRET_KEY: "not-a-stripe-key" });
+  assert.equal(garbage.env.stripeSecret, "");
+
+  const real = parseEnv({ STRIPE_SECRET_KEY: "sk_test_unit_test_fixture" });
+  assert.equal(real.env.stripeSecret, "sk_test_unit_test_fixture");
+
+  const live = parseEnv({ STRIPE_SECRET_KEY: "sk_live_unit_test_fixture" });
+  assert.equal(live.env.stripeSecret, "sk_live_unit_test_fixture");
+});
+
+test("A04 placeholder Gemini key is treated as not configured; valid-format keys are preserved", () => {
+  const { env, warnings } = parseEnv({ GEMINI_API_KEY: "replace-with-gemini-key" });
+  assert.equal(env.geminiKey, "");
+  assert.ok(warnings.some((w) => w.includes("GEMINI_API_KEY") && w.includes("placeholder")));
+  assert.ok(!warnings.join(" ").includes("replace-with-gemini-key"));
+  const real = parseEnv({ GEMINI_API_KEY: "AIzaSyDUMMYVALUE1234567890abcdEF" });
+  assert.equal(real.env.geminiKey, "AIzaSyDUMMYVALUE1234567890abcdEF");
+});
+
 test("CLIENT_URL trailing slash is normalized; provided values are preserved", () => {
   const { env } = parseEnv({ CLIENT_URL: "https://app.example.com/", JWT_AUDIENCE: "custom-aud", GEMINI_MODEL: "gemini-3.5-flash-lite" });
   assert.equal(env.clientUrl, "https://app.example.com");
