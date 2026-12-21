@@ -13,7 +13,8 @@ const isErr = (status: number, message?: string) => (e: unknown) =>
 function fakeRepo(over: Partial<FundingRepository> = {}) {
   const upserts: FundingUpsertData[] = [];
   const repo: FundingRepository = {
-    listPaidFundings: async () => [{ id: "f1", userName: "Donor One", userEmail: "donor@example.com", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1" }],
+    toFundingListItem: (d) => realRepo.toFundingListItem(d),
+    listPaidFundings: async () => ({ items: [{ id: "f1", userName: "Donor One", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1" }], total: 25 }),
     upsertFunding: async (d) => { upserts.push(d); },
     ...over,
   };
@@ -110,6 +111,27 @@ test("webhook event mapping: filters non-completed/unpaid/metadata-less events, 
 test("funding list delegates to repository paid-only listing with mapped shape preserved", async () => {
   const { repo } = fakeRepo();
   const out = await listFundings(deps(repo, null));
-  assert.deepEqual(out, [{ id: "f1", userName: "Donor One", userEmail: "donor@example.com", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1" }]);
+  assert.deepEqual(out, { items: [{ id: "f1", userName: "Donor One", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1" }], total: 25 });
   assert.equal(typeof realRepo.listPaidFundings, "function");
+});
+
+test("F09-01/S2: repository list mapper never exposes payer email or internal fields", () => {
+  const item = realRepo.toFundingListItem({
+    _id: "64b64c2f4f1a2b3c4d5e6f70" as never, userName: "Donor One", userEmail: "donor@example.com",
+    userId: "u1", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1", status: "paid", provider: "stripe",
+  } as unknown as Record<string, unknown>);
+  assert.deepEqual(Object.keys(item).sort(), ["amount", "currency", "date", "id", "transactionId", "userName"]);
+  assert.ok(!("userEmail" in item) && !("userId" in item));
+  assert.ok(!JSON.stringify(item).includes("donor@example.com"));
+});
+
+test("F09-03/S3: list result carries the server-side total alongside the limited items", async () => {
+  // Repository total comes from the paid-only $sum aggregation (dashboard-stats pattern);
+  // the service must pass {items,total} through unchanged even when items are capped.
+  const { repo } = fakeRepo({
+    listPaidFundings: async () => ({ items: [{ id: "f1", userName: "Donor One", amount: 25, currency: "usd", date: "2026-01-01", transactionId: "cs_1" }], total: 12345.5 }),
+  });
+  const out = await listFundings(deps(repo, null));
+  assert.equal(out.total, 12345.5);
+  assert.equal(out.items.length, 1);
 });

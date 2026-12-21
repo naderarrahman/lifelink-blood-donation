@@ -18,5 +18,6 @@ export interface DonationRequest {
 }
 export interface Paged<T> { items: T[]; pagination: { page: number; limit: number; total: number; pages: number } }
 export interface Funding { id: string; userName: string; amount: number; currency: string; date: string }
+export interface FundingList { items: Funding[]; total: number }
 export interface DonorHit { id: string; name: string; avatar: string; bloodGroup: string; district: string; upazila: string }
 export interface AdminStats { totalUsers: number; totalRequests: number; totalFunding: number; byStatus: Record<string, number>; dailyLast30: { date: string; count: number }[] }

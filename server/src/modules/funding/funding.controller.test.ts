@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createStripeWebhookHandler } from "./funding.controller.js";
 import type { FundingDeps, FundingRepository, StripeEventLike, StripeLike } from "./funding.service.js";
 import type { FundingUpsertData } from "./funding.repository.js";
+import * as realRepo from "./funding.repository.js";
 
 const paidEvent: StripeEventLike = {
   type: "checkout.session.completed",
@@ -24,7 +25,8 @@ const reqWith = (sig: string | undefined, body: unknown = Buffer.from("{}")) =>
 function fakeDeps(over: Partial<FundingDeps> = {}) {
   const records = new Map<string, FundingUpsertData>();
   const repo: FundingRepository = {
-    listPaidFundings: async () => [],
+    toFundingListItem: (d) => realRepo.toFundingListItem(d),
+    listPaidFundings: async () => ({ items: [], total: 0 }),
     // Mirrors the real repository's $setOnInsert semantics: first writer wins, repeats are no-ops.
     upsertFunding: async (d) => { if (!records.has(d.transactionId)) records.set(d.transactionId, d); },
     ...(over.repo ?? {}),
@@ -44,7 +46,8 @@ function fakeDeps(over: Partial<FundingDeps> = {}) {
 test("A04 webhook: database write failure returns retryable 500, never acknowledges", async () => {
   const { deps } = fakeDeps({
     repo: {
-      listPaidFundings: async () => [],
+      toFundingListItem: (d) => realRepo.toFundingListItem(d),
+      listPaidFundings: async () => ({ items: [], total: 0 }),
       upsertFunding: async () => { throw new Error("db unavailable"); },
     },
   });

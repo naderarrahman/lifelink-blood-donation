@@ -6,21 +6,25 @@ import {api, errMsg } from "@/lib/api";
 import { useRequireAuth } from "@/components/hooks";
 import { ErrorBanner, Field, Modal, Spinner, SuccessBanner, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
-import type { Funding } from "@/lib/types";
+import type { Funding, FundingList } from "@/lib/types";
 
 function FundingInner() {
   const { profile, ready } = useRequireAuth();
   const params = useSearchParams();
   const router = useRouter();
   const [items, setItems] = useState<Funding[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  // Captured once on arrival so the cancelled notice survives the URL cleanup replace (F09-02/S4).
+  const [cancelledOnArrival] = useState(() => params.get("payment") === "cancelled");
   const [modal, setModal] = useState(false);
   const [amount, setAmount] = useState("10");
   const [busy, setBusy] = useState(false);
+  const applyList = (d: FundingList) => { setItems(d.items); setTotal(d.total); };
   const load = useCallback(async () => {
-    try { setItems(await api.get<Funding[]>("/api/funding")); } catch (e) { setErr(errMsg(e, "Could not load funding.")); }
+    try { applyList(await api.get<FundingList>("/api/funding")); } catch (e) { setErr(errMsg(e, "Could not load funding.")); }
     finally { setLoading(false); }
   }, []);
   // Verify a completed checkout if we returned from Stripe (webhook may lag).
@@ -32,10 +36,17 @@ function FundingInner() {
         .then(() => setNote("Thank you! Your contribution has been verified and recorded."))
         .catch((e) => setNote(errMsg(e, "Payment returned — verification is pending.")))
         .finally(() => { router.replace("/funding"); load(); });
-    } else if (params.get("payment") === "cancelled") { router.replace("/funding"); }
+    } else if (params.get("payment") === "cancelled") {
+      // Notice derives from cancelledOnArrival state, so it persists after the URL is cleaned.
+      router.replace("/funding");
+      api.get<FundingList>("/api/funding")
+        .then(applyList)
+        .catch((e) => setErr(errMsg(e, "Could not load funding.")))
+        .finally(() => setLoading(false));
+    }
     else {
-      api.get<Funding[]>("/api/funding")
-        .then(setItems)
+      api.get<FundingList>("/api/funding")
+        .then(applyList)
         .catch((e) => setErr(errMsg(e, "Could not load funding.")))
         .finally(() => setLoading(false));
     }
@@ -48,8 +59,7 @@ function FundingInner() {
       if (r.url) window.location.href = r.url; else throw new Error("Stripe did not return a checkout URL.");
     } catch (e) { setErr(errMsg(e, "Could not start payment.")); } finally { setBusy(false); }
   };
-  const total = items.reduce((s, i) => s + i.amount, 0);
-  const displayNote = note || (params.get("payment") === "cancelled" ? "Payment cancelled — no charge was made." : "");
+  const displayNote = note || (cancelledOnArrival ? "Payment cancelled — no charge was made." : "");
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
