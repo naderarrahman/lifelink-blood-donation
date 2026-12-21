@@ -39,6 +39,10 @@ export async function getRequest(id: string, repo: RequestsRepository = defaultR
 
 export async function createRequest(actor: Actor, rawBody: unknown, repo: RequestsRepository = defaultRepo) {
   assertActive(actor);
+  // VOL-03: volunteers may not create requests; only donors (own) and admins.
+  if (actor.role !== "donor" && actor.role !== "admin") {
+    throw new ApiError(403, actor.role === "volunteer" ? "Volunteers cannot create donation requests" : "Forbidden");
+  }
   const body: CreateBody = parse(createRequestSchema, rawBody ?? {});
   const now = new Date();
   return repo.insertRequest({
@@ -70,6 +74,10 @@ export async function deleteRequest(actor: Actor, id: string, repo: RequestsRepo
 
 export async function claimRequest(actor: Actor, id: string, repo: RequestsRepository = defaultRepo) {
   assertActive(actor);
+  // VOL-03/DONOR-08: Donate/claim is a donor action; volunteers cannot claim/respond.
+  if (actor.role !== "donor" && actor.role !== "admin") {
+    throw new ApiError(403, actor.role === "volunteer" ? "Volunteers cannot claim donation requests" : "Forbidden");
+  }
   const doc = await loadOr404(id, repo);
   if (doc.requesterId === actor.userId) throw new ApiError(400, "You cannot donate to your own request");
   const claimed = await repo.claimPendingRequest(id, donorOf(actor));

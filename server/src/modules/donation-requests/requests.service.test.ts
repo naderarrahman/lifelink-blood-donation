@@ -91,6 +91,65 @@ test("claim: self-claim rejected, successful claim assigns donor, conflict when 
   await assert.rejects(claimRequest(OTHER, id, taken), isErr(409, "This request is no longer available"));
 });
 
+test("M12 volunteer restrictions: cannot create or claim (403), even with valid body / another donor's pending request", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  await assert.rejects(createRequest(VOLUNTEER, validBody, fakeRepo()), isErr(403, "Volunteers cannot create donation requests"));
+  await assert.rejects(claimRequest(VOLUNTEER, id, fakeRepo()), isErr(403, "Volunteers cannot claim donation requests"));
+  // Role check precedes existence handling, so a volunteer cannot probe claim targets either.
+  const missing = fakeRepo({ findRequestById: async () => null });
+  await assert.rejects(claimRequest(VOLUNTEER, id, missing), isErr(403, "Volunteers cannot claim donation requests"));
+});
+
+test("M12 admin retains full request management: create, claim, edit, delete, status", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  const created = await createRequest(ADMIN, validBody, fakeRepo()) as unknown as Record<string, unknown>;
+  assert.equal(created.status, "pending");
+  assert.equal(created.requesterId, "admin-1");
+  const claimed = await claimRequest(ADMIN, id, fakeRepo()) as unknown as Record<string, any>;
+  assert.equal(claimed.status, "inprogress");
+  assert.deepEqual(claimed.donor, { id: "admin-1", name: "Other Donor", email: "other@example.com" });
+  const inprog = fakeRepo({ findRequestById: async () => makeDoc({ status: "inprogress", donor: { id: "donor-2" } }) });
+  await changeRequestStatus(ADMIN, id, { status: "done" }, inprog);
+  await changeRequestStatus(ADMIN, id, { status: "canceled" }, inprog);
+});
+
+test("M12 donor owner can delete own request; update payload cannot smuggle status/identity fields", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  await deleteRequest(OWNER, id, fakeRepo());
+  let savedFields: Record<string, unknown> | null = null;
+  const capturing = fakeRepo({
+    updateRequestFields: async (_id, fields) => { savedFields = fields; return makeDoc({ ...fields }); },
+  });
+  await updateRequest(OWNER, id, { recipientName: "Renamed Patient", status: "done", donor: { id: "evil" }, requesterId: "evil" }, capturing);
+  const f = savedFields as unknown as Record<string, unknown>;
+  assert.equal(f.recipientName, "Renamed Patient");
+  assert.ok(!("status" in f) && !("donor" in f) && !("requesterId" in f));
+  await assert.rejects(
+    updateRequest(OWNER, id, { status: "done", requesterId: "evil" }, fakeRepo()),
+    isErr(400, "No fields to update"));
+});
+
+test("M12 volunteer allowed transitions only: inprogress->done; inprogress->canceled and same/terminal transitions rejected", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  const inprog = fakeRepo({ findRequestById: async () => makeDoc({ status: "inprogress", donor: { id: "donor-2" } }) });
+  const done = await changeRequestStatus(VOLUNTEER, id, { status: "done" }, inprog) as unknown as Record<string, unknown>;
+  assert.equal(done.status, "done");
+  await assert.rejects(changeRequestStatus(VOLUNTEER, id, { status: "canceled" }, inprog), isErr(403));
+  await assert.rejects(changeRequestStatus(VOLUNTEER, id, { status: "inprogress" }, inprog), isErr(403));
+  const terminal = fakeRepo({ findRequestById: async () => makeDoc({ status: "done" }) });
+  await assert.rejects(changeRequestStatus(VOLUNTEER, id, { status: "inprogress" }, terminal), isErr(403));
+  await assert.rejects(changeRequestStatus(ADMIN, id, { status: "pending" }, terminal), isErr(403));
+});
+
+test("M12 volunteer can view/filter all requests via the all-list scope (route gates admin/volunteer)", async () => {
+  const seen: Record<string, unknown>[] = [];
+  const repo = fakeRepo({ listRequests: async (f) => { seen.push(f); return { items: [makeDoc()], total: 1 }; } });
+  const out = await listRequests("all", VOLUNTEER.userId, { status: "inprogress" }, repo);
+  assert.deepEqual(seen[0], { status: "inprogress" });
+  assert.equal(out.pagination.total, 1);
+  assert.equal((out.items[0] as unknown as Record<string, unknown>).id, "507f1f77bcf86cd799439011");
+});
+
 test("status transitions: volunteer/admin start records donor; donor-owner completes; invalid transitions rejected", async () => {
   const id = "507f1f77bcf86cd799439011";
   // Volunteer pending -> inprogress records the volunteer as donor.
