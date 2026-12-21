@@ -30,19 +30,36 @@ export async function listUsers(status: string, skip: number, limit: number): Pr
   return { users: docs.map(serializeUser), total };
 }
 
-export async function getDashboardStats(): Promise<DashboardStatsData> {
+/** Aggregation counting ALL requests since `since`, grouped by UTC calendar date (no newest-N sampling). */
+export function dailyCountPipeline(since: Date): Record<string, unknown>[] {
+  return [
+    { $match: { createdAt: { $gte: since } } },
+    { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" } }, n: { $sum: 1 } } },
+  ];
+}
+
+/** Zero-filled last-30-days series (UTC) from grouped daily counts; response contract unchanged. */
+export function buildDailyLast30(rows: { date: string; count: number }[], now: Date = new Date()): { date: string; count: number }[] {
+  const byDate = new Map(rows.map((r) => [r.date, r.count]));
+  const days: { date: string; count: number }[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const key = new Date(now.getTime() - i * 864e5).toISOString().slice(0, 10);
+    days.push({ date: key, count: byDate.get(key) ?? 0 });
+  }
+  return days;
+}
+
+export async function getDashboardStats(now: Date = new Date()): Promise<DashboardStatsData> {
   const db = await getDb();
-  const [totalUsers, totalRequests, fundingAgg, recent] = await Promise.all([
+  const since = new Date(now.getTime() - 29 * 864e5);
+  since.setUTCHours(0, 0, 0, 0);
+  const [totalUsers, totalRequests, fundingAgg, dailyAgg] = await Promise.all([
     db.collection("user").countDocuments({}),
     db.collection("donationRequests").countDocuments({}),
     db.collection("fundings").aggregate<{ total: number }>([{ $match: { status: "paid" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]).toArray(),
-    db.collection("donationRequests").find({}).sort({ createdAt: -1 }).limit(30).toArray(),
+    db.collection("donationRequests").aggregate<{ _id: string; n: number }>(dailyCountPipeline(since)).toArray(),
   ]);
-  const days: { date: string; count: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(Date.now() - i * 864e5); const key = d.toISOString().slice(0, 10);
-    days.push({ date: key, count: recent.filter((r) => new Date(r.createdAt as Date).toISOString().slice(0, 10) === key).length });
-  }
+  const days = buildDailyLast30(dailyAgg.map((r) => ({ date: r._id, count: r.n })), now);
   const byStatus: Record<string, number> = {};
   const all = await db.collection("donationRequests").aggregate<{ _id: string; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]).toArray();
   all.forEach((s) => { byStatus[s._id] = s.n; });

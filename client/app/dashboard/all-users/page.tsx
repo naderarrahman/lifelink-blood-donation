@@ -20,6 +20,7 @@ export default function AllUsersPage() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [actionErr, setActionErr] = useState("");
   const [busy, setBusy] = useState(false);
   const seqRef = useRef(0);
   const isAdmin = profile?.role === "admin";
@@ -56,11 +57,12 @@ export default function AllUsersPage() {
   const reload = useCallback(() => setReloadNonce((n) => n + 1), []);
   if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
   if (!isAdmin) return null;
+  const openAction = (p: Exclude<Pending, null>) => { setActionErr(""); setPending(p); };
   const confirm = async () => {
-    if (!pending) return; setBusy(true); setErr("");
+    if (!pending) return; setBusy(true); setActionErr("");
     const body = pending.action === "block" ? { status: "blocked" } : pending.action === "unblock" ? { status: "active" } : pending.action === "volunteer" ? { role: "volunteer" } : { role: "admin" };
     try { await api.patch(`/api/admin/users/${pending.user.id}`, body); setPending(null); reload(); }
-    catch (e) { setErr(errMsg(e, "Action failed.")); } finally { setBusy(false); }
+    catch (e) { setActionErr(errMsg(e, "Action failed.")); } finally { setBusy(false); }
   };
   const label = pending ? { block: "Block", unblock: "Unblock", volunteer: "Make volunteer", admin: "Make admin" }[pending.action] : "";
   return (
@@ -85,11 +87,13 @@ export default function AllUsersPage() {
                     <td className="px-4 py-3"><RoleBadge role={u.role} /></td>
                     <td className="px-4 py-3"><UserStatusBadge status={u.status} /></td>
                     <td className="px-4 py-3">
+                      {/* Self-actions hidden (G4): backend self-guards remain the enforcement; UI avoids dead-end errors. */}
+                      {u.id === profile.id ? <span className="text-muted-foreground">—</span> : (
                       <div className="flex flex-wrap gap-1.5">
-                        {u.status === "active" ? <Button size="sm" variant="outline" onClick={() => setPending({ user: u, action: "block" })}>Block</Button> : <Button size="sm" variant="outline" onClick={() => setPending({ user: u, action: "unblock" })}>Unblock</Button>}
-                        {u.role === "donor" ? <Button size="sm" variant="outline" onClick={() => setPending({ user: u, action: "volunteer" })}>Make Volunteer</Button> : null}
-                        {u.role !== "admin" ? <Button size="sm" onClick={() => setPending({ user: u, action: "admin" })}>Make Admin</Button> : null}
-                      </div>
+                        {u.status === "active" ? <Button size="sm" variant="outline" onClick={() => openAction({ user: u, action: "block" })}>Block</Button> : <Button size="sm" variant="outline" onClick={() => openAction({ user: u, action: "unblock" })}>Unblock</Button>}
+                        {u.role === "donor" ? <Button size="sm" variant="outline" onClick={() => openAction({ user: u, action: "volunteer" })}>Make Volunteer</Button> : null}
+                        {u.role !== "admin" ? <Button size="sm" onClick={() => openAction({ user: u, action: "admin" })}>Make Admin</Button> : null}
+                      </div>)}
                     </td>
                   </tr>
                 ))}
@@ -100,6 +104,7 @@ export default function AllUsersPage() {
         {!loading ? <Pagination page={page} pages={pages} onPage={setPage} /> : null}
       </div>
       <Modal open={!!pending} title={`${label} user?`} onClose={() => setPending(null)}>
+        {actionErr ? <div className="mb-4"><ErrorBanner message={actionErr} /></div> : null}
         <p className="text-sm text-muted-foreground">{pending?.action === "block" ? "Block" : pending?.action === "unblock" ? "Unblock" : "Change role of"} <strong className="text-foreground">{pending?.user.name}</strong> ({pending?.user.email})?</p>
         <div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setPending(null)}>Cancel</Button><Button onClick={confirm} disabled={busy}>{busy ? "Working…" : label}</Button></div>
       </Modal>

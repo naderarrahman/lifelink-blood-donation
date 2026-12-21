@@ -100,6 +100,19 @@ test("blocked user: authenticated context resolves, requireActive rejects with 4
   const e3: unknown = await new Promise((r) => requireActive(activeReq, {} as any, (e?: unknown) => r(e ?? null)));
   noErr(e3);
 });
+test("F11-G3: blocked admin passes requireRole but is rejected by requireActive; active admin passes both", async () => {
+  const call = async (mw: any, req: any) => {
+    const e: unknown = await new Promise((r) => mw(req, {}, (err?: unknown) => r(err ?? null)));
+    return e;
+  };
+  const blockedAdmin: any = { headers: {}, authUser: { role: "admin", status: "blocked" } };
+  noErr(await call(requireRole("admin"), blockedAdmin));
+  isApiErr(await call(requireActive, blockedAdmin), 403, "Blocked users cannot perform this action");
+  const activeAdmin: any = { headers: {}, authUser: { role: "admin", status: "active" } };
+  noErr(await call(requireRole("admin"), activeAdmin));
+  noErr(await call(requireActive, activeAdmin));
+});
+
 test("requireRole: allowed role passes, disallowed 403, unauthenticated 401", async () => {
   const call = async (mw: any, req: any) => {
     const e: unknown = await new Promise((r) => mw(req, {}, (err?: unknown) => r(err ?? null)));

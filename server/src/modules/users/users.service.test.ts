@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { ApiError } from "../../shared/domain.js";
 import type { UsersRepository } from "./users.service.js";
 import type { SerializedUser } from "./users.repository.js";
+import * as realRepo from "./users.repository.js";
 import { assertCanUpdateAdminUser, buildProfileUpdate, getRecentRequests, updateCurrentUserProfile, updateUserByAdmin } from "./users.service.js";
 
 const dummyUser: SerializedUser = {
@@ -14,6 +15,8 @@ function fakeRepo(over: Partial<UsersRepository> = {}): UsersRepository {
     getUserById: async () => dummyUser,
     updateUserById: async () => dummyUser,
     listUsers: async () => ({ users: [dummyUser], total: 1 }),
+    dailyCountPipeline: (since) => realRepo.dailyCountPipeline(since),
+    buildDailyLast30: (rows, now) => realRepo.buildDailyLast30(rows, now),
     getDashboardStats: async () => ({ totalUsers: 1, totalRequests: 0, totalFunding: 0, byStatus: {}, dailyLast30: [] }),
     findRecentRequests: async () => [],
     ...over,
@@ -98,6 +101,36 @@ test("admin self-guards preserved", async () => {
   const repo = fakeRepo({ updateUserById: async () => { called = true; return dummyUser; } });
   await assert.rejects(updateUserByAdmin("u1", "u1", { status: "blocked" }, repo), /block yourself/);
   assert.equal(called, false);
+});
+
+test("F11-G1: daily pipeline matches all requests since the window start, grouped by UTC date", () => {
+  const since = new Date("2026-12-01T00:00:00.000Z");
+  const pipeline = realRepo.dailyCountPipeline(since) as Record<string, any>[];
+  assert.equal(pipeline.length, 2);
+  assert.deepEqual(Object.keys(pipeline[0]), ["$match"]);
+  assert.equal(pipeline[0].$match.createdAt.$gte, since);
+  const group = pipeline[1].$group;
+  assert.equal(group._id.$dateToString.format, "%Y-%m-%d");
+  assert.equal(group._id.$dateToString.timezone, "UTC");
+  assert.equal(group._id.$dateToString.date, "$createdAt");
+  assert.deepEqual(group.n, { $sum: 1 });
+  // No limit stage: counts are not sampled to the newest 30 documents.
+  assert.ok(!pipeline.some((s) => "$limit" in s));
+});
+
+test("F11-G1: buildDailyLast30 counts more than 30 requests on a day and zero-fills the window", () => {
+  const now = new Date("2026-12-30T12:00:00.000Z");
+  const rows = [
+    { date: "2026-12-30", count: 45 }, // >30 on one day — previously truncated by newest-30 sampling
+    { date: "2026-12-01", count: 3 },
+    { date: "2026-11-15", count: 99 }, // outside the 30-day window — ignored
+  ];
+  const days = realRepo.buildDailyLast30(rows, now);
+  assert.equal(days.length, 30);
+  assert.deepEqual(days[0], { date: "2026-12-01", count: 3 });
+  assert.deepEqual(days[29], { date: "2026-12-30", count: 45 });
+  assert.equal(days.reduce((s, d) => s + d.count, 0), 48);
+  assert.ok(days.slice(1, 29).every((d) => d.count === 0));
 });
 
 test("recent requests scope: donor is limited to own, other roles see all", async () => {

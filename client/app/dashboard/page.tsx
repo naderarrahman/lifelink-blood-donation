@@ -54,7 +54,7 @@ export default function DashboardHome() {
         <>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {[
-              { icon: Users, label: "Total Users (Donors)", value: stats.totalUsers },
+              { icon: Users, label: "Total Users", value: stats.totalUsers },
               { icon: HandCoins, label: "Total Funding", value: `$${stats.totalFunding.toFixed(2)}` },
               { icon: Droplet, label: "Total Blood Donation Requests", value: stats.totalRequests },
             ].map((c) => (
