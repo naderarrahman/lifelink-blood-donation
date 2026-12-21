@@ -186,3 +186,11 @@ Per [`docs/ASSIGNMENT.md`](./ASSIGNMENT.md) (`SUB-01`, `SUB-02`), client and ser
 | **SUB-01** | Maintain `>= 20` meaningful client commits with descriptive messages | Mandatory | Not Started | Not Audited | All `client/` work | Tracked in Section 3 |
 | **SUB-02** | Maintain `>= 12` meaningful server commits with descriptive messages | Mandatory | Not Started | Not Audited | All `server/` work | Tracked in Section 3 |
 | **SUB-03** | Originality verification (not similar to any module, conceptual session, or prior assignment project) | Mandatory | Not Started | Not Audited | `UI-01`, All phases | Final uniqueness review prior to submission |
+
+---
+
+## 16. Implementation Pass (2026-12-19) — code complete, audit pending
+
+Full implementation landed in `client/` and `server/` (see `docs/AI_IMPLEMENTATION_PROGRESS.md`). Row statuses above were **not** flipped to Passed: per the completion rule, each requirement still needs the auditor's/manual review (especially with real MongoDB/Stripe/Gemini credentials, which were absent locally — root `.env` is empty, no `client/.env.local` or `server/.env` exists yet).
+
+Implemented (pending audit): UI-01..11 (tokens, sidebar, CSS-bar chart), AUTH-01..04/06..08 (Better Auth + JWT plugin + JWKS; AUTH-05 exclusions honored), PUB-01..08, DONOR-01..08, VOL-01..03, ADMIN-01..05 (ADMIN-06 out of scope per approved decision), REQ-01..07, FUND-01..03 (Stripe test mode + webhook + verify fallback; live webhook verification pending `whsec_` setup), SEC-01..04, DB-01..03, CHAL-01..05, DOC-01. OPT-02 approximated via print/PDF on search results; OPT-01/OPT-03 partially covered (30-day chart) — auditor to judge. DEP-01..04 and SUB-01..03 remain open (no deployment, no new commits per instructions).

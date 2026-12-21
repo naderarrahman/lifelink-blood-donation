@@ -1,0 +1,9 @@
+# AI Project Context (compact)
+- Arch: client/ Next16 App Router (app at client/app, alias @/* -> client/*), Base UI button only; server/ Express5 TS NodeNext ESM (.js imports).
+- Auth: Better Auth 1.7.31 in Next (client/lib/auth.ts server, auth-client.ts browser), Mongo adapter @better-auth/mongo-adapter, JWT plugin issuer=BETTER_AUTH_URL audience=lifelink-api exp 15m; token via authClient.token(); JWKS {BETTER_AUTH_URL}/api/auth/jwks; Express verifies jose + live Mongo role/status. Additional user fields: bloodGroup,district,upazila (input), role/status input:false defaults donor/active; avatar = core image field.
+- DB: same lifelink DB. BA: user/session/account/jwks/verification. App: donationRequests, fundings (unique transactionId), contactMessages. User id = string sub; lookup tries _id string/ObjectId/id.
+- Env: client/.env.local (MONGODB_URI,MONGODB_DB_NAME,BETTER_AUTH_SECRET,BETTER_AUTH_URL,NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,SERVER_URL,NEXT_PUBLIC_API_BASE_URL,IMGBB_API_KEY server-only); server/.env (MONGODB_URI,MONGODB_DB_NAME,BETTER_AUTH_JWKS_URL,JWT_ISSUER,JWT_AUDIENCE,IMGBB_API_KEY,STRIPE_SECRET_KEY,STRIPE_WEBHOOK_SECRET,GEMINI_API_KEY,GEMINI_MODEL,CLIENT_URL,SERVER_URL,PORT,NODE_ENV). Root .env was empty; real .env files not created (user supplies).
+- Rules: volunteer only pending->inprogress->done on all-requests; donor owner inprogress->done/canceled; admin full; blocked cannot create/claim/mutate requests; claim atomic findOneAndUpdate pending; no self-claim; profile cannot change email/role/status.
+- Design: #881337 primary, ivory #FAF8F5, Manrope/Inter, sidebar dashboard, tokens in globals.css.
+- Gemini default model gemini-3.5-flash-lite (env GEMINI_MODEL; verified in official model list 2026).
+- Stripe: Checkout + webhook POST /api/webhooks/stripe + verify fallback; stripe listen --forward-to http://localhost:5000/api/webhooks/stripe
