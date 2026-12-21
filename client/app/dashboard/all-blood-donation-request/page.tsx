@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {api, errMsg } from "@/lib/api";
 import { useProfile } from "@/components/hooks";
@@ -8,26 +8,51 @@ import { ErrorBanner, Spinner } from "@/components/ui";
 import type { DonationRequest, Paged } from "@/lib/types";
 
 export default function AllRequestsPage() {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   const [items, setItems] = useState<DonationRequest[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
-  const load = useCallback(async () => {
-    if (!profile) return; setLoading(true);
-    try {
-      const q = new URLSearchParams({ page: String(page), limit: "10" });
-      if (status) q.set("status", status);
-      const d = await api.get<Paged<DonationRequest>>(`/api/dashboard/all-requests?${q}`);
-      setItems(d.items); setPages(d.pagination.pages); setErr("");
-    } catch (e) { setErr(errMsg(e, "Could not load requests.")); } finally { setLoading(false); }
-  }, [profile?.id, page, status]); // eslint-disable-line
-  useEffect(() => { if (profile && (profile.role === "admin" || profile.role === "volunteer")) load(); else if (profile) router.replace("/dashboard"); }, [profile?.id]); // eslint-disable-line
-  if (!ready || !profile) return <Spinner label="Loading…" />;
-  if (profile.role !== "admin" && profile.role !== "volunteer") return null;
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const seqRef = useRef(0);
+  const canViewAll = profile?.role === "admin" || profile?.role === "volunteer";
+  // Redirect only after the authoritative profile settles — never on a still-defaulting session role.
+  useEffect(() => {
+    if (profileSettled && profile && !canViewAll) router.replace("/dashboard");
+  }, [profile, profileSettled, canViewAll, router]);
+  // Single fetch path (F07 pattern): loading is derived (loadedKey != current fetch key), so
+  // filter/page changes refetch with a spinner; the sequence guard drops out-of-order responses.
+  const fetchKey = `${profile?.id ?? ""}|${profile?.role ?? ""}|${profileSettled ? "settled" : "pending"}|${page}|${status}|${reloadNonce}`;
+  const loading = loadedKey !== fetchKey;
+  useEffect(() => {
+    if (!profile || !profileSettled || !canViewAll) return;
+    const seq = ++seqRef.current;
+    const key = fetchKey;
+    let alive = true;
+    const q = new URLSearchParams({ page: String(page), limit: "10" });
+    if (status) q.set("status", status);
+    api.get<Paged<DonationRequest>>(`/api/dashboard/all-requests?${q}`)
+      .then((d) => {
+        if (!alive || seq !== seqRef.current) return;
+        setItems(d.items); setPages(d.pagination.pages); setErr(""); setLoadedKey(key);
+        // Clamp: e.g. transitioning the last filtered row off a later page moves back a page
+        // (pages is always >= 1 server-side, so zero-results safely clamps to page 1).
+        const lastValid = Math.max(1, d.pagination.pages);
+        if (page > lastValid) setPage(lastValid);
+      })
+      .catch((e) => {
+        if (!alive || seq !== seqRef.current) return;
+        setErr(errMsg(e, "Could not load requests.")); setLoadedKey(key);
+      });
+    return () => { alive = false; };
+  }, [profile?.id, profile?.role, profileSettled, page, status, reloadNonce, fetchKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Table status actions reload by bumping the nonce from the event handler (clamp re-applies).
+  const reload = useCallback(() => setReloadNonce((n) => n + 1), []);
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
+  if (!canViewAll) return null;
   return (
     <div>
       <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">All blood donation requests</h1>
@@ -39,7 +64,7 @@ export default function AllRequestsPage() {
         </select>
       </div>
       <div className="mt-4">
-        {err ? <ErrorBanner message={err} /> : loading ? <Spinner label="Loading requests…" /> : <RequestTable items={items} profile={profile} mode="all" onChanged={load} />}
+        {loading ? <Spinner label="Loading requests…" /> : err ? <ErrorBanner message={err} /> : <RequestTable items={items} profile={profile} mode="all" onChanged={reload} />}
         {!loading && !err ? <Pagination page={page} pages={pages} onPage={setPage} /> : null}
       </div>
     </div>

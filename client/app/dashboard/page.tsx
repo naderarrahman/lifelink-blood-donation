@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { AdminStats, DonationRequest } from "@/lib/types";
 
 export default function DashboardHome() {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const [recent, setRecent] = useState<DonationRequest[]>([]);
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,8 +23,10 @@ export default function DashboardHome() {
       else { setStats(await api.get<AdminStats>("/api/dashboard/stats")); setRecent([]); }
     } catch (e) { setErr(errMsg(e, "Could not load dashboard.")); } finally { setLoading(false); }
   };
-  useEffect(() => { if (profile) load(); }, [profile?.id, role]); // eslint-disable-line
-  if (!ready || !profile) return <Spinner label="Loading dashboard…" />;
+  useEffect(() => { if (profile && profileSettled) load(); }, [profile?.id, role, profileSettled]); // eslint-disable-line
+  // Defense-in-depth alongside DashboardShell's settled gate: no role-specific content
+  // (donor recent vs admin/volunteer stats) renders until the authoritative profile settles.
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading dashboard…" />;
   const maxDay = Math.max(1, ...(stats?.dailyLast30.map((d) => d.count) ?? [1]));
   return (
     <div>

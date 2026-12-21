@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {api, errMsg } from "@/lib/api";
 import { useProfile } from "@/components/hooks";
@@ -10,32 +10,56 @@ import type { Profile } from "@/lib/types";
 
 type Pending = { user: Profile; action: "block" | "unblock" | "volunteer" | "admin" } | null;
 export default function AllUsersPage() {
-  const { profile, ready } = useProfile();
+  const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
   const [users, setUsers] = useState<Profile[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    if (!profile) return;
-    try {
-      const q = new URLSearchParams({ page: String(page), limit: "10" });
-      if (status) q.set("status", status);
-      const d = await api.get<{ users: Profile[]; pagination: { pages: number } }>(`/api/admin/users?${q}`);
-      setUsers(d.users); setPages(d.pagination.pages); setErr("");
-    } catch (e) { setErr(errMsg(e, "Could not load users.")); } finally { setLoading(false); }
-  }, [profile?.id, page, status]); // eslint-disable-line
-  useEffect(() => { if (profile && profile.role === "admin") load(); else if (profile) router.replace("/dashboard"); }, [profile?.id]); // eslint-disable-line
-  if (!ready || !profile) return <Spinner label="Loading…" />;
-  if (profile.role !== "admin") return null;
+  const seqRef = useRef(0);
+  const isAdmin = profile?.role === "admin";
+  // Redirect only after the authoritative profile settles — never on a still-defaulting session role.
+  useEffect(() => {
+    if (profileSettled && profile && !isAdmin) router.replace("/dashboard");
+  }, [profile, profileSettled, isAdmin, router]);
+  // Single fetch path (F07 pattern): loading is derived (loadedKey != current fetch key), so
+  // filter/page changes refetch with a spinner; the sequence guard drops out-of-order responses.
+  const fetchKey = `${profile?.id ?? ""}|${profile?.role ?? ""}|${profileSettled ? "settled" : "pending"}|${page}|${status}|${reloadNonce}`;
+  const loading = loadedKey !== fetchKey;
+  useEffect(() => {
+    if (!profile || !profileSettled || !isAdmin) return;
+    const seq = ++seqRef.current;
+    const key = fetchKey;
+    let alive = true;
+    const q = new URLSearchParams({ page: String(page), limit: "10" });
+    if (status) q.set("status", status);
+    api.get<{ users: Profile[]; pagination: { pages: number } }>(`/api/admin/users?${q}`)
+      .then((d) => {
+        if (!alive || seq !== seqRef.current) return;
+        setUsers(d.users); setPages(d.pagination.pages); setErr(""); setLoadedKey(key);
+        // Clamp if the available page count shrank (e.g. last row left this filter).
+        const lastValid = Math.max(1, d.pagination.pages);
+        if (page > lastValid) setPage(lastValid);
+      })
+      .catch((e) => {
+        if (!alive || seq !== seqRef.current) return;
+        setErr(errMsg(e, "Could not load users.")); setLoadedKey(key);
+      });
+    return () => { alive = false; };
+  }, [profile?.id, profile?.role, profileSettled, page, status, reloadNonce, fetchKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Management actions reload by bumping the nonce (clamp re-applies on the fresh fetch).
+  const reload = useCallback(() => setReloadNonce((n) => n + 1), []);
+  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
+  if (!isAdmin) return null;
   const confirm = async () => {
     if (!pending) return; setBusy(true); setErr("");
     const body = pending.action === "block" ? { status: "blocked" } : pending.action === "unblock" ? { status: "active" } : pending.action === "volunteer" ? { role: "volunteer" } : { role: "admin" };
-    try { await api.patch(`/api/admin/users/${pending.user.id}`, body); setPending(null); load(); }
+    try { await api.patch(`/api/admin/users/${pending.user.id}`, body); setPending(null); reload(); }
     catch (e) { setErr(errMsg(e, "Action failed.")); } finally { setBusy(false); }
   };
   const label = pending ? { block: "Block", unblock: "Unblock", volunteer: "Make volunteer", admin: "Make admin" }[pending.action] : "";
@@ -49,7 +73,7 @@ export default function AllUsersPage() {
         </select>
       </div>
       <div className="mt-4">
-        {err ? <ErrorBanner message={err} /> : loading ? <Spinner label="Loading users…" /> : users.length === 0 ? <p className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">No users match this filter.</p> : (
+        {loading ? <Spinner label="Loading users…" /> : err ? <ErrorBanner message={err} /> : users.length === 0 ? <p className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">No users match this filter.</p> : (
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead><tr className="bg-secondary text-xs font-semibold uppercase tracking-wide text-muted-foreground"><th className="px-4 py-3">User</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr></thead>
