@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "@/lib/auth-client";
+import { isSafeInternalPath, safeNextPath } from "@/components/hooks";
 import { ErrorBanner, Field, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 
@@ -19,8 +20,7 @@ function LoginForm() {
     try {
       const { error } = await signIn.email({ email, password });
       if (error) throw new Error(error.message || "Invalid email or password");
-      const next = params.get("next");
-      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+      router.push(safeNextPath(params.get("next")));
       router.refresh();
     } catch (ex) { setErr(errMsg(ex, "Login failed. Please try again.")); }
     finally { setBusy(false); }
@@ -31,7 +31,7 @@ function LoginForm() {
       <Field label="Email" htmlFor="lg-email"><input id="lg-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="you@example.com" autoComplete="email" /></Field>
       <Field label="Password" htmlFor="lg-pass"><input id="lg-pass" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} autoComplete="current-password" /></Field>
       <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Login"}</Button>
-      <p className="text-center text-sm text-muted-foreground">New to LifeLink? <Link href="/register" className="font-bold text-[#881337] underline underline-offset-4">Register</Link></p>
+      <p className="text-center text-sm text-muted-foreground">New to LifeLink? <Link href={isSafeInternalPath(params.get("next")) ? `/register?next=${encodeURIComponent(params.get("next")!)}` : "/register"} className="font-bold text-[#881337] underline underline-offset-4">Register</Link></p>
     </form>
   );
 }

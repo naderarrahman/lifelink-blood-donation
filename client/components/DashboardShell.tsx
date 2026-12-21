@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Droplet, HandCoins, HeartHandshake, Home, LayoutDashboard, LogOut, Menu, PlusCircle, User, Users, X } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
-import { useProfile } from "@/components/hooks";
+import { loginHref, useProfile } from "@/components/hooks";
 import { RoleBadge, Spinner, UserStatusBadge } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (ready && !profile) router.replace("/login"); }, [ready, profile, router]);
+  useEffect(() => { if (ready && !profile) router.replace(loginHref(pathname)); }, [ready, profile, router, pathname]);
   const [prevPath, setPrevPath] = useState(pathname);
   if (pathname !== prevPath) { setPrevPath(pathname); setOpen(false); }
   // Fail closed: no nav/actions until the authoritative profile (role) has settled.

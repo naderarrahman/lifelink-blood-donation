@@ -1,15 +1,10 @@
 import Link from "next/link";
-import { CalendarCheck, Droplet, HeartPulse, Mail, MapPin, Phone, Search, ShieldCheck, Users } from "lucide-react";
+import { Droplet, HeartPulse, Mail, MapPin, Phone, Search } from "lucide-react";
 import { ContactForm } from "@/components/ContactForm";
+import { FeaturedRequests } from "@/components/FeaturedRequests";
 import { BLOOD_GROUPS } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { BloodBadge } from "@/components/ui";
-
-const FEATURES = [
-  { icon: Users, title: "Find donors near you", body: "Search verified donors by blood group, district and upazila — results appear only when you search, and blocked accounts are excluded." },
-  { icon: CalendarCheck, title: "Clear, urgent requests", body: "Every request shows the hospital, exact location, date and time up front, so a donor can respond in seconds when minutes matter." },
-  { icon: ShieldCheck, title: "Safe and accountable", body: "Role-based dashboards, atomic donation claims and verified funding keep the community trustworthy for donors, volunteers and admins." },
-];
 const STEPS = [
   { n: 1, title: "Join as a donor", body: "Register with your blood group and area so nearby requests can reach you." },
   { n: 2, title: "Respond to a request", body: "Browse pending requests, open one, and confirm — it moves to in-progress with your details attached." },
@@ -49,15 +44,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="featured">
         <h2 id="featured" className="text-center font-heading text-3xl font-extrabold">Built for the moment it matters</h2>
         <p className="mx-auto mt-2 max-w-2xl text-center text-muted-foreground">A focused platform for urgent blood coordination — no noise, just donors, requests and timely help.</p>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {FEATURES.map((f) => (
-            <article key={f.title} className="flex h-full flex-col rounded-xl border border-border bg-card p-6">
-              <span className="flex size-12 items-center justify-center rounded-lg bg-rose-50 text-[#881337]"><f.icon className="size-6" aria-hidden /></span>
-              <h3 className="mt-4 font-heading text-lg font-bold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
-            </article>
-          ))}
-        </div>
+        <FeaturedRequests />
       </section>
 
       <section className="border-y border-border bg-white" aria-labelledby="how">

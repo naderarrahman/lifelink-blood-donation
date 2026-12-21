@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api";
 import type { Profile } from "@/lib/types";
@@ -36,10 +36,24 @@ export function useProfile() {
   return { profile, ready: !isPending, profileSettled: !!base && settledForId === base.id, session };
 }
 
+/** Internal path safe to use as a post-login destination (no protocol-relative/backslash tricks). */
+export function isSafeInternalPath(p: string | null | undefined): p is string {
+  return !!p && p.startsWith("/") && !p.startsWith("//") && !p.startsWith("/\\");
+}
+/** Login URL that preserves the intended destination for post-login redirect (PUB-08). */
+export function loginHref(pathname: string | null): string {
+  return isSafeInternalPath(pathname) ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
+}
+/** Validated `?next=` target for login/register success redirects. */
+export function safeNextPath(next: string | null): string {
+  return isSafeInternalPath(next) ? next : "/dashboard";
+}
+
 /** Guard for private pages: redirects only after the session has fully resolved. */
 export function useRequireAuth() {
   const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();
-  useEffect(() => { if (ready && !profile) router.replace("/login"); }, [ready, profile, router]);
+  const pathname = usePathname();
+  useEffect(() => { if (ready && !profile) router.replace(loginHref(pathname)); }, [ready, profile, router, pathname]);
   return { profile, ready, profileSettled };
 }

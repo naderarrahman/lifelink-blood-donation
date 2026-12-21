@@ -1,16 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signUp } from "@/lib/auth-client";
+import { isSafeInternalPath, safeNextPath } from "@/components/hooks";
 import {api, uploadAvatar, errMsg } from "@/lib/api";
 import { BLOOD_GROUPS } from "@/lib/types";
 import { LocationSelects } from "@/components/LocationSelects";
 import { ErrorBanner, Field, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const params = useSearchParams();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", bloodGroup: "", district: "", upazila: "" });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export default function RegisterPage() {
       if (error) throw new Error(error.message || "Registration failed");
       // Avatar uploads require a session, so upload after signup and save to profile.
       if (file) { try { const url = await uploadAvatar(file); await api.patch("/api/users/me/profile", { avatar: url }); } catch { /* avatar can be added later from Profile */ } }
-      router.push("/dashboard");
+      router.push(safeNextPath(params.get("next")));
     } catch (ex) { setErr(errMsg(ex, "Registration failed. Please try again.")); }
     finally { setBusy(false); }
   };
@@ -58,8 +60,12 @@ export default function RegisterPage() {
           <Field label="Confirm password" htmlFor="rg-confirm"><input id="rg-confirm" type="password" required value={form.confirm} onChange={set("confirm")} className={inputCls} autoComplete="new-password" /></Field>
         </div>
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Creating account…" : "Register"}</Button>
-        <p className="text-center text-sm text-muted-foreground">Already registered? <Link href="/login" className="font-bold text-[#881337] underline underline-offset-4">Login</Link></p>
+        <p className="text-center text-sm text-muted-foreground">Already registered? <Link href={isSafeInternalPath(params.get("next")) ? `/login?next=${encodeURIComponent(params.get("next")!)}` : "/login"} className="font-bold text-[#881337] underline underline-offset-4">Login</Link></p>
       </form>
     </div>
   );
+}
+
+export default function RegisterPage() {
+  return <Suspense fallback={<p className="mx-auto max-w-2xl px-4 py-12 text-sm text-muted-foreground">Loading…</p>}><RegisterForm /></Suspense>;
 }
