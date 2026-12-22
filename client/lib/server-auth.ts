@@ -69,13 +69,20 @@ export async function getServerAuth(): Promise<ServerAuthUser | null> {
   };
 }
 
+function isSafeInternalPath(path: string | undefined): path is string {
+  return !!path && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\");
+}
+
 /**
  * Requires an authenticated server session backed by a live MongoDB user record.
- * Redirects unauthenticated visitors to `/login` outside any try/catch block.
+ * Redirects unauthenticated visitors to `/login` (with optional safe `?next=`)
+ * outside any try/catch block.
  */
-export async function requireServerSession(): Promise<ServerAuthUser> {
+export async function requireServerSession(nextPath?: string): Promise<ServerAuthUser> {
   const user = await getServerAuth();
-  if (!user) redirect("/login");
+  if (!user) {
+    redirect(isSafeInternalPath(nextPath) ? `/login?next=${encodeURIComponent(nextPath)}` : "/login");
+  }
   return user;
 }
 
