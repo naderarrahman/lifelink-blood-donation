@@ -1,4 +1,4 @@
-import { createApp } from "./app.js";
+import { createApp } from "./create-app.js";
 import { closeDb, initDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
 
