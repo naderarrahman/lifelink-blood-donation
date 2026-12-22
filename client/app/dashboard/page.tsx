@@ -3,17 +3,19 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Droplet, HandCoins, Users } from "lucide-react";
 import {api, errMsg } from "@/lib/api";
-import { useProfile } from "@/components/hooks";
+import { useDashboardProfile } from "@/components/hooks";
 import { RequestTable } from "@/components/RequestTable";
 import { ErrorBanner, Spinner } from "@/components/ui";
+import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { Button } from "@/components/ui/button";
 import type { AdminStats, DonationRequest } from "@/lib/types";
 
 export default function DashboardHome() {
-  const { profile, ready, profileSettled } = useProfile();
+  const { profile, ready, profileSettled } = useDashboardProfile();
   const [recent, setRecent] = useState<DonationRequest[]>([]);
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [err, setErr] = useState("");
   const role = profile?.role;
   const load = async () => {
@@ -21,19 +23,20 @@ export default function DashboardHome() {
     try {
       if (role === "donor") setRecent(await api.get<DonationRequest[]>("/api/dashboard/recent"));
       else { setStats(await api.get<AdminStats>("/api/dashboard/stats")); setRecent([]); }
-    } catch (e) { setErr(errMsg(e, "Could not load dashboard.")); } finally { setLoading(false); }
+    } catch (e) { setErr(errMsg(e, "Could not load dashboard.")); } finally { setLoading(false); setHasLoaded(true); }
   };
   useEffect(() => { if (profile && profileSettled) load(); }, [profile?.id, role, profileSettled]); // eslint-disable-line
   // Defense-in-depth alongside DashboardShell's settled gate: no role-specific content
   // (donor recent vs admin/volunteer stats) renders until the authoritative profile settles.
-  if (!ready || !profile || !profileSettled) return <Spinner label="Loading dashboard…" />;
+  if (!ready || !profile || !profileSettled) return <DashboardLoadingFrame label="Loading dashboard…" />;
+  // Initial data load: one centered frame instead of heading-then-spinner.
+  // After the first attempt settles, refetches keep the heading (below).
+  if (loading && !hasLoaded) return <DashboardLoadingFrame />;
   const maxDay = Math.max(1, ...(stats?.dailyLast30.map((d) => d.count) ?? [1]));
   return (
     <div>
-      <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">Welcome back, {profile.name}</h1>
-      <p className="mt-1 text-sm capitalize text-muted-foreground">{profile.role} dashboard{profile.status === "blocked" ? " · your account is blocked — creating and claiming donations is disabled" : ""}</p>
-      {err ? <div className="mt-4"><ErrorBanner message={err} /></div> : null}
-      {loading ? <Spinner label="Loading…" /> : profile.role === "donor" ? (
+      {err ? <ErrorBanner message={err} /> : null}
+      {loading ? <div className="flex min-h-64 items-center justify-center"><Spinner label="Loading…" /></div> : profile.role === "donor" ? (
         <>
           {recent.length > 0 ? (
             <section aria-labelledby="recent" className="mt-6">

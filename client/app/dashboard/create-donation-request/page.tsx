@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {api, errMsg } from "@/lib/api";
-import { useProfile } from "@/components/hooks";
+import { useDashboardProfile } from "@/components/hooks";
 import { RequestForm } from "@/components/RequestForm";
-import { ErrorBanner, Spinner, SuccessBanner } from "@/components/ui";
+import { ErrorBanner, SuccessBanner } from "@/components/ui";
+import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 
 export default function CreateRequestPage() {
-  const { profile, ready, profileSettled } = useProfile();
+  const { profile, ready, profileSettled } = useDashboardProfile();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -17,13 +18,12 @@ export default function CreateRequestPage() {
   useEffect(() => {
     if (profileSettled && profile && !canCreate) router.replace("/dashboard");
   }, [profile, profileSettled, canCreate, router]);
-  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
-  if (!canCreate) return <Spinner label="Loading…" />;
+  if (!ready || !profile || !profileSettled) return <DashboardLoadingFrame />;
+  if (!canCreate) return <DashboardLoadingFrame />;
   const blocked = profile.status === "blocked";
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">Create a blood donation request</h1>
-      <p className="mt-1 text-sm text-muted-foreground">New requests start as <strong>pending</strong>. Blocked accounts cannot create requests.</p>
+      <p className="text-sm text-muted-foreground">New requests start as <strong>pending</strong>. Blocked accounts cannot create requests.</p>
       <div className="mt-6 rounded-xl border border-border bg-card p-6">
         {err ? <div className="mb-4"><ErrorBanner message={err} /></div> : null}
         {ok ? <div className="mb-4"><SuccessBanner message={ok} /></div> : null}

@@ -2,15 +2,16 @@
 import { useState } from "react";
 import { Lock, Pencil } from "lucide-react";
 import {api, uploadAvatar, errMsg } from "@/lib/api";
-import { useProfile } from "@/components/hooks";
+import { useDashboardProfile } from "@/components/hooks";
 import { BLOOD_GROUPS } from "@/lib/types";
 import { LocationSelects } from "@/components/LocationSelects";
-import { ErrorBanner, Field, RoleBadge, Spinner, SuccessBanner, UserStatusBadge, inputCls, readOnlyCls } from "@/components/ui";
+import { ErrorBanner, Field, RoleBadge, SuccessBanner, UserStatusBadge, inputCls, readOnlyCls } from "@/components/ui";
+import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default function ProfilePage() {
-  const { profile, ready } = useProfile();
+  const { profile, ready } = useDashboardProfile();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -22,7 +23,7 @@ export default function ProfilePage() {
     setPrevProfileId(profile.id);
     setF({ name: profile.name, bloodGroup: profile.bloodGroup ?? "", district: profile.district ?? "", upazila: profile.upazila ?? "" });
   }
-  if (!ready || !profile) return <Spinner label="Loading profile…" />;
+  if (!ready || !profile) return <DashboardLoadingFrame label="Loading profile…" />;
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr(""); setOk("");
     try {
@@ -35,8 +36,7 @@ export default function ProfilePage() {
   const dis = !editing;
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">My profile</h1>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {!editing ? <Button variant="outline" onClick={() => setEditing(true)}><Pencil className="size-4" aria-hidden /> Edit</Button> : null}
       </div>
       <div className="mt-6 rounded-xl border border-border bg-card p-6">

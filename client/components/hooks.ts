@@ -1,11 +1,23 @@
 "use client";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 
 interface SessionUserExtra { id?: string; image?: string | null; bloodGroup?: string; district?: string; upazila?: string; role?: string; status?: string }
+
+// In-flight dedupe only (no result caching): shell + page mount together on
+// entry and would otherwise fire concurrent duplicate requests. The slot is
+// cleared on settle, so each later navigation still refetches fresh profile
+// data — role/status freshness and fail-closed semantics are unchanged.
+let inflightProfile: Promise<Profile> | null = null;
+function fetchMyProfile(): Promise<Profile> {
+  if (!inflightProfile) {
+    inflightProfile = api.get<Profile>("/api/users/me").finally(() => { inflightProfile = null; });
+  }
+  return inflightProfile;
+}
 
 /** Session-aware profile: derives the base profile during render (reload-safe), then enriches from the API. */
 export function useProfile() {
@@ -20,7 +32,7 @@ export function useProfile() {
     if (!user) return;
     const uid = user.id;
     let alive = true;
-    api.get<Profile>("/api/users/me")
+    fetchMyProfile()
       .then((p) => { if (alive && p?.id) setEnriched(p); })
       .catch(() => {})
       .finally(() => { if (alive) setSettledForId(uid); });
@@ -34,6 +46,28 @@ export function useProfile() {
   } : null;
   const profile = enriched && base && enriched.id === base.id ? enriched : base;
   return { profile, ready: !isPending, profileSettled: !!base && settledForId === base.id, session };
+}
+
+/**
+ * Dashboard-scoped settled profile, owned solely by DashboardShell.
+ * DashboardShell populates it only in its post-gate branch, so consumers
+ * never see an unsettled or previous-account profile: on logout/account
+ * switch the gate unmounts the provider (and its consumers) first.
+ */
+export interface DashboardProfileValue {
+  profile: Profile | null;
+  ready: boolean;
+  profileSettled: boolean;
+}
+export const DashboardProfileContext = createContext<DashboardProfileValue | null>(null);
+
+/** Dashboard pages only: read the shell's authoritative profile (no refetch). */
+export function useDashboardProfile(): DashboardProfileValue {
+  const value = useContext(DashboardProfileContext);
+  if (!value) {
+    throw new Error("useDashboardProfile must be used within DashboardShell (DashboardProfileContext.Provider is missing)");
+  }
+  return value;
 }
 
 /** Internal path safe to use as a post-login destination (no protocol-relative/backslash tricks). */

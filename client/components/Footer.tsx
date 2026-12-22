@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Droplet, Mail, MapPin, Phone } from "lucide-react";
 
 export function XLogo({ className = "size-4" }: { className?: string }) {
@@ -7,6 +9,10 @@ export function XLogo({ className = "size-4" }: { className?: string }) {
   );
 }
 export function Footer() {
+  // Dashboard is a bounded app-shell (h-dvh, internal scroll): the root
+  // footer must not extend its document. Public routes keep the footer.
+  const pathname = usePathname();
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
   return (
     <footer className="bg-[#1C1917] text-stone-200">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">

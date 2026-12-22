@@ -2,13 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {api, errMsg } from "@/lib/api";
-import { useProfile } from "@/components/hooks";
+import { useDashboardProfile } from "@/components/hooks";
 import { Pagination, RequestTable, STATUS_FILTERS } from "@/components/RequestTable";
 import { ErrorBanner, Spinner } from "@/components/ui";
+import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import type { DonationRequest, Paged } from "@/lib/types";
 
 export default function AllRequestsPage() {
-  const { profile, ready, profileSettled } = useProfile();
+  const { profile, ready, profileSettled } = useDashboardProfile();
   const router = useRouter();
   const [items, setItems] = useState<DonationRequest[]>([]);
   const [page, setPage] = useState(1);
@@ -51,12 +52,14 @@ export default function AllRequestsPage() {
   }, [profile?.id, profile?.role, profileSettled, page, status, reloadNonce, fetchKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table status actions reload by bumping the nonce from the event handler (clamp re-applies).
   const reload = useCallback(() => setReloadNonce((n) => n + 1), []);
-  if (!ready || !profile || !profileSettled) return <Spinner label="Loading…" />;
-  if (!canViewAll) return null;
+  if (!ready || !profile || !profileSettled) return <DashboardLoadingFrame />;
+  if (!canViewAll) return <DashboardLoadingFrame />;
+  // Initial data load: one centered frame. Later filter/pagination
+  // refetches keep the heading/controls (reserved region below).
+  if (loading && loadedKey === null) return <DashboardLoadingFrame />;
   return (
     <div>
-      <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">All blood donation requests</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{profile.role === "volunteer" ? "As a volunteer you can filter requests and update status only (pending → inprogress → done)." : "Full management across all users' requests."}</p>
+      <p className="text-sm text-muted-foreground">{profile.role === "volunteer" ? "As a volunteer you can filter requests and update status only (pending → inprogress → done)." : "Full management across all users' requests."}</p>
       <div className="mt-4 flex items-center gap-3">
         <label htmlFor="ar-status" className="text-sm font-medium">Filter by status</label>
         <select id="ar-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-48 rounded-md border border-input bg-white px-3 text-sm">
@@ -64,7 +67,7 @@ export default function AllRequestsPage() {
         </select>
       </div>
       <div className="mt-4">
-        {loading ? <Spinner label="Loading requests…" /> : err ? <ErrorBanner message={err} /> : <RequestTable items={items} profile={profile} mode="all" onChanged={reload} />}
+        {loading ? <div className="flex min-h-64 items-center justify-center"><Spinner label="Loading requests…" /></div> : err ? <ErrorBanner message={err} /> : <RequestTable items={items} profile={profile} mode="all" onChanged={reload} />}
         {!loading && !err ? <Pagination page={page} pages={pages} onPage={setPage} /> : null}
       </div>
     </div>
