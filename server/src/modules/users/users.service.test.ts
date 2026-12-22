@@ -4,6 +4,7 @@ import { ApiError } from "../../shared/domain.js";
 import type { UsersRepository } from "./users.service.js";
 import type { SerializedUser } from "./users.repository.js";
 import * as realRepo from "./users.repository.js";
+import { serializeRequest } from "../../config/database.js";
 import { assertCanUpdateAdminUser, buildProfileUpdate, getRecentRequests, updateCurrentUserProfile, updateUserByAdmin } from "./users.service.js";
 
 const dummyUser: SerializedUser = {
@@ -140,4 +141,28 @@ test("recent requests scope: donor is limited to own, other roles see all", asyn
   await getRecentRequests("u1", "admin", repo);
   await getRecentRequests("u1", "volunteer", repo);
   assert.deepEqual(seen, ["u1", undefined, undefined]);
+});
+
+test("serializeRequest strips unexpected internal fields while preserving recent request shape", () => {
+  const mapped = serializeRequest({
+    _id: "req-1",
+    requesterId: "u1",
+    requesterName: "Donor",
+    requesterEmail: "d@example.com",
+    recipientName: "Patient",
+    recipientDistrict: "Dhaka",
+    recipientUpazila: "Mirpur",
+    hospitalName: "DMCH",
+    fullAddress: "Road 1",
+    bloodGroup: "O+",
+    donationDate: "2026-12-20",
+    donationTime: "10:00",
+    requestMessage: "Need blood",
+    status: "pending",
+    donor: null,
+    internalAuditFlag: "secret",
+  });
+  assert.equal(mapped.id, "req-1");
+  assert.equal("internalAuditFlag" in mapped, false);
+  assert.equal("_id" in mapped, false);
 });

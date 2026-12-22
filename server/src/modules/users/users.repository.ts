@@ -1,4 +1,4 @@
-import { findUserById, getDb, serializeUser, userIdFilter } from "../../config/database.js";
+import { findUserById, getDb, serializeRequest, serializeUser, userIdFilter } from "../../config/database.js";
 
 export type SerializedUser = ReturnType<typeof serializeUser>;
 export interface DashboardStatsData {
@@ -71,5 +71,5 @@ export async function findRecentRequests(requesterId?: string): Promise<Record<s
   const db = await getDb();
   const filter = requesterId ? { requesterId } : {};
   const docs = await db.collection("donationRequests").find(filter).sort({ createdAt: -1 }).limit(3).toArray();
-  return docs.map((d) => ({ ...d, id: String(d._id), _id: undefined }));
+  return docs.map(serializeRequest);
 }
