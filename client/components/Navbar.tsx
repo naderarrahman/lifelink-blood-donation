@@ -1,26 +1,53 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Droplet, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Droplet,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
+
 import { signOut, useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
 
 export function BrandMark() {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="LifeLink home">
-      <span className="flex size-9 items-center justify-center rounded-lg bg-[#881337] text-white">
-        <Droplet className="size-5" aria-hidden />
+    <Link
+      href="/"
+      aria-label="LifeLink home"
+      className="group flex shrink-0 items-center gap-2.5"
+    >
+      <span className="flex size-10 items-center justify-center rounded-xl bg-[#E50920] text-white shadow-lg shadow-red-950/20 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105">
+        <Droplet className="size-5 fill-white" strokeWidth={2.5} />
       </span>
-      <span className="font-heading text-xl font-extrabold tracking-tight text-[#881337] dark:text-rose-300">
-        Life<span className="text-foreground">Link</span>
+
+      <span className="font-heading text-[1.4rem] font-extrabold tracking-tight text-white">
+        Life<span className="text-[#E50920]">Link</span>
       </span>
     </Link>
   );
 }
+
+const navigationLinks = [
+  {
+    label: "Donation Requests",
+    href: "/donation-requests",
+  },
+  {
+    label: "Find Donors",
+    href: "/search-donors",
+  },
+];
 
 export function Navbar() {
   const { data: session, isPending } = useSession();
@@ -36,11 +63,13 @@ export function Navbar() {
 
   const dropRef = useRef<HTMLDivElement>(null);
 
-  // Hide Navbar on dashboard and all nested dashboard routes.
   const isDashboardRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
-  // Close account dropdown when clicking or touching outside.
+  const isActive = (href: string) =>
+    pathname === href || pathname.startsWith(`${href}/`);
+
+  // Close account dropdown when clicking outside.
   useEffect(() => {
     function handleOutsideClick(event: PointerEvent) {
       if (
@@ -58,9 +87,30 @@ export function Navbar() {
     };
   }, []);
 
-  const logout = async () => {
-    setDropOpen(false);
+  // Close mobile navigation when pressing Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen]);
+
+  const closeMenus = () => {
     setMenuOpen(false);
+    setDropOpen(false);
+  };
+
+  const logout = async () => {
+    closeMenus();
 
     try {
       await signOut();
@@ -72,159 +122,284 @@ export function Navbar() {
     }
   };
 
-  const links = (
-    <>
-      <Link
-        href="/donation-requests"
-        className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
-      >
-        Donation Requests
-      </Link>
-
-      <Link
-        href="/search-donors"
-        className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
-      >
-        Search Donors
-      </Link>
-
-      {user ? (
-        <Link
-          href="/funding"
-          className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
-        >
-          Funding
-        </Link>
-      ) : null}
-    </>
-  );
-
   if (isDashboardRoute) return null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4 lg:px-8">
       <nav
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
-        aria-label="Main"
+        aria-label="Main navigation"
+        className="mx-auto flex min-h-[68px] max-w-7xl items-center justify-between rounded-2xl border border-white/10 bg-[#172033] px-4 shadow-[0_12px_40px_rgba(23,32,51,0.16)] sm:px-6"
       >
         <BrandMark />
 
-        <div className="hidden items-center gap-6 md:flex">
-          {links}
+        {/* Desktop navigation */}
+        <div className="hidden items-center gap-7 lg:flex">
+          {navigationLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive(link.href) ? "page" : undefined}
+              className={cn(
+                "relative py-2 text-[13px] font-semibold transition-colors duration-200",
+                isActive(link.href)
+                  ? "text-white"
+                  : "text-slate-300 hover:text-white",
+              )}
+            >
+              {link.label}
+
+              {isActive(link.href) && (
+                <span className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-[#E50920]" />
+              )}
+            </Link>
+          ))}
+
+          {user && (
+            <Link
+              href="/funding"
+              aria-current={isActive("/funding") ? "page" : undefined}
+              className={cn(
+                "py-2 text-[13px] font-semibold transition-colors",
+                isActive("/funding")
+                  ? "text-white"
+                  : "text-slate-300 hover:text-white",
+              )}
+            >
+              Funding
+            </Link>
+          )}
+        </div>
+
+        {/* Desktop actions */}
+        <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle variant="compact" />
 
           {isPending ? null : !user ? (
-            <span className="flex items-center gap-2">
-              <Link href="/register">
-                <Button variant="outline">Register</Button>
+            <div className="flex items-center gap-2">
+              <Link href="/login">
+                <Button
+                  variant="ghost"
+                  className="h-10 rounded-xl px-4 text-sm font-semibold text-white hover:bg-white/10 hover:text-white"
+                >
+                  Login
+                </Button>
               </Link>
 
-              <Link href="/login">
-                <Button>Login</Button>
+              <Link href="/register">
+                <Button className="h-10 rounded-xl bg-[#E50920] px-5 text-sm font-bold text-white shadow-lg shadow-red-950/20 transition-all hover:bg-[#c9001b] hover:shadow-red-900/30">
+                  Become a Donor
+                  <ArrowUpRight className="ml-1 size-4" />
+                </Button>
               </Link>
-            </span>
+            </div>
           ) : (
             <div ref={dropRef} className="relative">
               <button
-                onClick={() => setDropOpen((v) => !v)}
+                type="button"
+                onClick={() => setDropOpen((value) => !value)}
                 aria-haspopup="menu"
                 aria-expanded={dropOpen}
                 aria-label="Account menu"
-                className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary font-bold text-[#881337] focus-visible:ring-2 focus-visible:ring-ring dark:text-rose-300"
+                className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 py-1.5 pl-1.5 pr-3 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50920]"
               >
-                {user.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={user.image}
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  user.name?.[0] ?? "U"
-                )}
+                <span className="flex size-9 items-center justify-center overflow-hidden rounded-lg bg-[#E50920] text-sm font-bold text-white">
+                  {user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.image}
+                      alt=""
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    user.name?.[0]?.toUpperCase() ?? "U"
+                  )}
+                </span>
+
+                <span className="max-w-28 truncate text-sm font-semibold text-white">
+                  {user.name}
+                </span>
+
+                <ChevronDown
+                  className={cn(
+                    "size-4 text-slate-400 transition-transform",
+                    dropOpen && "rotate-180",
+                  )}
+                />
               </button>
 
-              {dropOpen ? (
+              {dropOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-border bg-card p-2 shadow-lg"
+                  aria-label="Account options"
+                  className="absolute right-0 top-full mt-3 w-64 overflow-hidden rounded-2xl border border-border bg-card p-2 text-card-foreground shadow-2xl"
                 >
-                  <p className="px-2 py-1 text-sm font-semibold text-foreground">
-                    {user.name}
-                  </p>
-
-                  <p className="px-2 pb-1 text-xs text-muted-foreground">
-                    {user.email}
-                  </p>
+                  <div className="border-b border-border px-3 py-3">
+                    <p className="truncate text-sm font-bold">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
 
                   <Link
                     role="menuitem"
                     href="/dashboard"
-                    onClick={() => setDropOpen(false)}
-                    className="flex items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-secondary"
+                    onClick={closeMenus}
+                    className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-secondary"
                   >
-                    <LayoutDashboard className="size-4" aria-hidden />
+                    <LayoutDashboard className="size-4 text-[#E50920]" />
                     Dashboard
                   </Link>
 
                   <button
+                    type="button"
                     role="menuitem"
                     onClick={logout}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-secondary"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
                   >
-                    <LogOut className="size-4" aria-hidden />
+                    <LogOut className="size-4" />
                     Logout
                   </button>
                 </div>
-              ) : null}
+              )}
             </div>
           )}
         </div>
 
-        <button
-          className="rounded-md p-2 md:hidden"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          {menuOpen ? (
-            <X className="size-6" aria-hidden />
-          ) : (
-            <Menu className="size-6" aria-hidden />
-          )}
-        </button>
+        {/* Mobile actions */}
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle variant="compact" />
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            className="flex size-10 items-center justify-center rounded-xl border border-white/10 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E50920]"
+          >
+            {menuOpen ? (
+              <X className="size-5" />
+            ) : (
+              <Menu className="size-5" />
+            )}
+          </button>
+        </div>
       </nav>
 
-      {menuOpen ? (
-        <div className="border-t border-border bg-card px-4 py-4 md:hidden">
+      {/* Mobile navigation */}
+      {menuOpen && (
+        <div
+          id="mobile-navigation"
+          className="mx-auto mt-2 max-w-7xl overflow-hidden rounded-2xl border border-white/10 bg-[#172033] p-4 shadow-2xl md:hidden"
+        >
+          <div className="flex flex-col gap-1">
+            {navigationLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={isActive(link.href) ? "page" : undefined}
+                onClick={closeMenus}
+                className={cn(
+                  "rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+                  isActive(link.href)
+                    ? "bg-white/10 text-white"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            {user && (
+              <Link
+                href="/funding"
+                onClick={closeMenus}
+                className={cn(
+                  "rounded-xl px-4 py-3 text-sm font-semibold transition-colors",
+                  isActive("/funding")
+                    ? "bg-white/10 text-white"
+                    : "text-slate-300 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                Funding
+              </Link>
+            )}
+          </div>
+
+          <div className="my-4 border-t border-white/10" />
+
           <div className="flex flex-col gap-3">
-            {links}
+            <p className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Appearance
+            </p>
+
             <ThemeToggle variant="segmented" />
 
             {isPending ? null : !user ? (
-              <span className="flex gap-2">
-                <Link href="/login" onClick={() => setMenuOpen(false)}>
-                  <Button>Login</Button>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link href="/login" onClick={closeMenus}>
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full rounded-xl border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  >
+                    Login
+                  </Button>
                 </Link>
 
-                <Link href="/register" onClick={() => setMenuOpen(false)}>
-                  <Button variant="outline">Register</Button>
+                <Link href="/register" onClick={closeMenus}>
+                  <Button className="h-11 w-full rounded-xl bg-[#E50920] font-bold text-white hover:bg-[#c9001b]">
+                    Register
+                  </Button>
                 </Link>
-              </span>
+              </div>
             ) : (
-              <span className="flex gap-2">
-                <Link href="/dashboard" onClick={() => setMenuOpen(false)}>
-                  <Button>Dashboard</Button>
+              <>
+                <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                  <span className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-[#E50920] font-bold text-white">
+                    {user.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={user.image}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      user.name?.[0]?.toUpperCase() ?? "U"
+                    )}
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-white">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+
+                <Link href="/dashboard" onClick={closeMenus}>
+                  <Button className="h-11 w-full rounded-xl bg-white/10 font-semibold text-white hover:bg-white/15">
+                    <LayoutDashboard className="mr-2 size-4" />
+                    Dashboard
+                  </Button>
                 </Link>
 
-                <Button variant="outline" onClick={logout}>
+                <Button
+                  variant="outline"
+                  onClick={logout}
+                  className="h-11 w-full rounded-xl border-red-500/30 bg-transparent text-red-300 hover:bg-red-500/10 hover:text-red-200"
+                >
+                  <LogOut className="mr-2 size-4" />
                   Logout
                 </Button>
-              </span>
+              </>
             )}
           </div>
         </div>
-      ) : null}
+      )}
     </header>
   );
 }
