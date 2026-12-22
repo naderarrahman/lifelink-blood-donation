@@ -10,5 +10,5 @@ usersRouter.get("/users/me", requireAuth, asyncH(getMe));
 usersRouter.patch("/users/me/profile", requireAuth, asyncH(updateMyProfile));
 usersRouter.get("/admin/users", requireAuth, requireRole("admin"), requireActive, asyncH(listAdminUsers));
 usersRouter.patch("/admin/users/:id", requireAuth, requireRole("admin"), requireActive, asyncH(updateAdminUser));
-usersRouter.get("/dashboard/stats", requireAuth, requireRole("admin", "volunteer"), asyncH(getDashboardStats));
+usersRouter.get("/dashboard/stats", requireAuth, requireRole("admin", "volunteer"), requireActive, asyncH(getDashboardStats));
 usersRouter.get("/dashboard/recent", requireAuth, requireRole("donor", "volunteer", "admin"), asyncH(getDashboardRecent));

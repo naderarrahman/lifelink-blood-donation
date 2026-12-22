@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../../shared/domain.js";
+import { serializeRequest } from "../../config/database.js";
 import { toPublicRequest, type SerializedRequest } from "./requests.repository.js";
 import type { Actor, RequestsRepository } from "./requests.service.js";
 import { changeRequestStatus, claimRequest, createRequest, deleteRequest, getRequest, listRequests, updateRequest } from "./requests.service.js";
@@ -219,4 +220,65 @@ test("authenticated detail still returns the full request information", async ()
   assert.equal(out.requestMessage, "Need blood urgently please");
   assert.equal(out.requesterEmail, "owner@example.com");
   assert.deepEqual(out.donor, { id: "donor-2", name: "Other Donor", email: "other@example.com" });
+});
+
+test("Phase 3: serializeRequest whitelists known fields and strips unexpected internal DB fields", () => {
+  const doc = serializeRequest({
+    _id: "507f1f77bcf86cd799439011",
+    requesterId: "owner-1",
+    requesterName: "Owner",
+    requesterEmail: "owner@example.com",
+    recipientName: "Patient",
+    recipientDistrict: "Dhaka",
+    recipientUpazila: "Mirpur",
+    hospitalName: "Hospital",
+    fullAddress: "Road 1",
+    bloodGroup: "O+",
+    donationDate: "2026-12-20",
+    donationTime: "10:00",
+    requestMessage: "Need blood urgently",
+    status: "inprogress",
+    donor: { id: "d1", name: "Donor", email: "d@example.com", internalSecret: "leak" },
+    internalNote: "admin-only-leak",
+  });
+  assert.equal("internalNote" in doc, false);
+  assert.equal("internalSecret" in (doc.donor as Record<string, unknown>), false);
+  assert.deepEqual(doc.donor, { id: "d1", name: "Donor", email: "d@example.com" });
+});
+
+test("Phase 3: getRequest privacy & blocked-account enforcement", async () => {
+  const id = "507f1f77bcf86cd799439011";
+  const pendingRepo = fakeRepo({ findRequestById: async () => makeDoc({ status: "pending", donor: null }) });
+  const inprogRepo = fakeRepo({
+    findRequestById: async () => makeDoc({ status: "inprogress", donor: { id: "donor-2", name: "Other Donor", email: "other@example.com" } }),
+  });
+  const thirdDonor: Actor = { userId: "donor-3", name: "Third Donor", email: "third@example.com", role: "donor", status: "active" };
+
+  // Blocked user cannot view private details.
+  await assert.rejects(getRequest(id, pendingRepo, BLOCKED), isErr(403, "Blocked users cannot perform this action"));
+
+  // Unrelated active donor has private emails/address/donor redacted for BOTH pending and non-pending requests.
+  const pendingForDonor = await getRequest(id, pendingRepo, thirdDonor) as Record<string, unknown>;
+  assert.equal(pendingForDonor.hospitalName, "Hospital");
+  assert.equal(pendingForDonor.requesterEmail, "");
+  assert.equal(pendingForDonor.fullAddress, "");
+  assert.equal(pendingForDonor.donor, null);
+
+  const inprogForThird = await getRequest(id, inprogRepo, thirdDonor) as Record<string, unknown>;
+  assert.equal(inprogForThird.requesterEmail, "");
+  assert.equal(inprogForThird.fullAddress, "");
+  assert.equal(inprogForThird.donor, null);
+
+  // Owner, assigned donor, volunteer, and admin retain full details on pending and non-pending requests.
+  for (const actor of [OWNER, VOLUNTEER, ADMIN]) {
+    const res = await getRequest(id, pendingRepo, actor) as Record<string, unknown>;
+    assert.equal(res.requesterEmail, "owner@example.com");
+    assert.equal(res.fullAddress, "Road 1");
+  }
+  for (const actor of [OWNER, OTHER, VOLUNTEER, ADMIN]) {
+    const res = await getRequest(id, inprogRepo, actor) as Record<string, unknown>;
+    assert.equal(res.requesterEmail, "owner@example.com");
+    assert.equal(res.fullAddress, "Road 1");
+    assert.deepEqual(res.donor, { id: "donor-2", name: "Other Donor", email: "other@example.com" });
+  }
 });

@@ -33,8 +33,22 @@ export async function listRequests(scope: ListScope, userId: string | undefined,
   return { items, pagination: paginateMeta(total, page, limit) };
 }
 
-export async function getRequest(id: string, repo: RequestsRepository = defaultRepo) {
-  return loadOr404(id, repo);
+export async function getRequest(id: string, repo: RequestsRepository = defaultRepo, actor?: Actor) {
+  if (actor) assertActive(actor);
+  const doc = await loadOr404(id, repo);
+  if (!actor) return doc;
+  const isPrivileged = actor.role === "admin" || actor.role === "volunteer";
+  const isOwner = doc.requesterId === actor.userId;
+  const isAssignedDonor = doc.donor?.id === actor.userId;
+  if (!isPrivileged && !isOwner && !isAssignedDonor) {
+    return {
+      ...doc,
+      requesterEmail: "",
+      fullAddress: "",
+      donor: null,
+    };
+  }
+  return doc;
 }
 
 export async function createRequest(actor: Actor, rawBody: unknown, repo: RequestsRepository = defaultRepo) {

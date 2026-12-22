@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ApiError } from "../shared/domain.js";
 import { createRequireAuth, requireActive, requireRole, subjectFromPayload, type AuthDeps } from "./index.js";
+import { requestsRouter } from "../modules/donation-requests/requests.routes.js";
+import { usersRouter } from "../modules/users/users.routes.js";
 
 const TOKEN = "super-secret-token-value";
 const rawDonor = {
@@ -121,4 +123,50 @@ test("requireRole: allowed role passes, disallowed 403, unauthenticated 401", as
   noErr(await call(requireRole("admin", "donor"), { headers: {}, authUser: { role: "donor", status: "active" } }));
   isApiErr(await call(requireRole("admin"), { headers: {}, authUser: { role: "donor", status: "active" } }), 403, "Forbidden");
   isApiErr(await call(requireRole("admin"), { headers: {} }), 401, "Authentication required");
+});
+
+test("Phase 3: route middleware guards match RBAC and active-account policy", async () => {
+  const stackOf = (router: { stack: any[] }, path: string, method: string) => {
+    const layer = router.stack.find((l) => l.route?.path === path && l.route?.methods?.[method]);
+    assert.ok(layer, `Expected route ${method.toUpperCase()} ${path}`);
+    return layer.route.stack.map((s: any) => s.handle);
+  };
+  const runChain = async (handlers: any[], authUser: Record<string, unknown>) => {
+    const req: any = { headers: {}, authUser };
+    for (const h of handlers.slice(0, -1)) {
+      const err: unknown = await new Promise((r) => h(req, {}, (e?: unknown) => r(e ?? null)));
+      if (err) return err;
+    }
+    return null;
+  };
+  const skipAuth = (handlers: any[]) => handlers.slice(1); // bypass JWT/DB lookup in unit test
+
+  // GET /dashboard/my-requests: donor/admin allowed, volunteer -> 403
+  const myReqChain = skipAuth(stackOf(requestsRouter as any, "/dashboard/my-requests", "get"));
+  noErr(await runChain(myReqChain, { role: "donor", status: "active" }));
+  noErr(await runChain(myReqChain, { role: "admin", status: "active" }));
+  isApiErr(await runChain(myReqChain, { role: "volunteer", status: "active" }), 403, "Forbidden");
+
+  // GET /dashboard/all-requests: active admin/volunteer allowed, blocked -> 403, donor -> 403
+  const allReqChain = skipAuth(stackOf(requestsRouter as any, "/dashboard/all-requests", "get"));
+  noErr(await runChain(allReqChain, { role: "volunteer", status: "active" }));
+  isApiErr(await runChain(allReqChain, { role: "volunteer", status: "blocked" }), 403, "Blocked users cannot perform this action");
+  isApiErr(await runChain(allReqChain, { role: "donor", status: "active" }), 403, "Forbidden");
+
+  // GET /donation-requests/:id: active allowed, blocked -> 403
+  const detailChain = skipAuth(stackOf(requestsRouter as any, "/donation-requests/:id", "get"));
+  noErr(await runChain(detailChain, { role: "donor", status: "active" }));
+  isApiErr(await runChain(detailChain, { role: "donor", status: "blocked" }), 403, "Blocked users cannot perform this action");
+
+  // GET /dashboard/stats: active admin/volunteer allowed, blocked -> 403, donor -> 403
+  const statsChain = skipAuth(stackOf(usersRouter as any, "/dashboard/stats", "get"));
+  noErr(await runChain(statsChain, { role: "admin", status: "active" }));
+  isApiErr(await runChain(statsChain, { role: "admin", status: "blocked" }), 403, "Blocked users cannot perform this action");
+  isApiErr(await runChain(statsChain, { role: "donor", status: "active" }), 403, "Forbidden");
+
+  // GET /users/me & PATCH /users/me/profile: blocked users retain access to view blocked status / profile
+  const meChain = skipAuth(stackOf(usersRouter as any, "/users/me", "get"));
+  noErr(await runChain(meChain, { role: "donor", status: "blocked" }));
+  const profileChain = skipAuth(stackOf(usersRouter as any, "/users/me/profile", "patch"));
+  noErr(await runChain(profileChain, { role: "donor", status: "blocked" }));
 });

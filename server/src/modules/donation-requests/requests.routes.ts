@@ -8,9 +8,9 @@ import {
 export const requestsRouter = Router();
 
 requestsRouter.get("/donation-requests/public", asyncH(listPublicRequests));
-requestsRouter.get("/dashboard/my-requests", requireAuth, asyncH(listMyRequests));
-requestsRouter.get("/dashboard/all-requests", requireAuth, requireRole("admin", "volunteer"), asyncH(listAllRequests));
-requestsRouter.get("/donation-requests/:id", requireAuth, asyncH(getRequestById));
+requestsRouter.get("/dashboard/my-requests", requireAuth, requireRole("donor", "admin"), asyncH(listMyRequests));
+requestsRouter.get("/dashboard/all-requests", requireAuth, requireRole("admin", "volunteer"), requireActive, asyncH(listAllRequests));
+requestsRouter.get("/donation-requests/:id", requireAuth, requireActive, asyncH(getRequestById));
 requestsRouter.post("/donation-requests", requireAuth, requireRole("donor", "admin"), requireActive, asyncH(createRequest));
 requestsRouter.patch("/donation-requests/:id", requireAuth, requireActive, asyncH(updateRequest));
 requestsRouter.delete("/donation-requests/:id", requireAuth, requireActive, asyncH(deleteRequest));

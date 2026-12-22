@@ -15,7 +15,7 @@ export const listMyRequests = (req: Request, res: Response) => list("mine", req,
 export const listAllRequests = (req: Request, res: Response) => list("all", req, res);
 
 export async function getRequestById(req: Request, res: Response) {
-  return ok(res, await requestsService.getRequest(String(req.params.id)));
+  return ok(res, await requestsService.getRequest(String(req.params.id), undefined, actorOf(req)));
 }
 
 export async function createRequest(req: Request, res: Response) {

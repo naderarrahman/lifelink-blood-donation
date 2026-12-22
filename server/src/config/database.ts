@@ -96,5 +96,26 @@ export function serializeUser(u: Record<string, any>) {
   };
 }
 export function serializeRequest(r: Record<string, any>) {
-  return { ...r, id: String(r._id), _id: undefined, createdAt: r.createdAt, updatedAt: r.updatedAt };
+  const donor = r.donor && typeof r.donor === "object"
+    ? { id: String(r.donor.id ?? ""), name: String(r.donor.name ?? ""), email: String(r.donor.email ?? "") }
+    : null;
+  return {
+    id: String(r._id ?? r.id ?? ""),
+    requesterId: String(r.requesterId ?? ""),
+    requesterName: String(r.requesterName ?? ""),
+    requesterEmail: String(r.requesterEmail ?? ""),
+    recipientName: String(r.recipientName ?? ""),
+    recipientDistrict: String(r.recipientDistrict ?? ""),
+    recipientUpazila: String(r.recipientUpazila ?? ""),
+    hospitalName: String(r.hospitalName ?? ""),
+    fullAddress: String(r.fullAddress ?? ""),
+    bloodGroup: String(r.bloodGroup ?? ""),
+    donationDate: String(r.donationDate ?? ""),
+    donationTime: String(r.donationTime ?? ""),
+    requestMessage: String(r.requestMessage ?? ""),
+    status: String(r.status ?? "pending"),
+    donor,
+    createdAt: r.createdAt ?? null,
+    updatedAt: r.updatedAt ?? null,
+  };
 }
