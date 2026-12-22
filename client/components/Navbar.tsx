@@ -1,9 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Droplet, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -33,11 +32,34 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dropOpen, setDropOpen] = useState(false);
 
+  const dropRef = useRef<HTMLDivElement>(null);
+
   // Hide Navbar on dashboard and all nested dashboard routes.
   const isDashboardRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
+  // Close account dropdown when clicking or touching outside.
+  useEffect(() => {
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        dropRef.current &&
+        !dropRef.current.contains(event.target as Node)
+      ) {
+        setDropOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+    };
+  }, []);
+
   const logout = async () => {
+    setDropOpen(false);
+    setMenuOpen(false);
+
     await signOut();
     router.push("/");
     router.refresh();
@@ -94,7 +116,7 @@ export function Navbar() {
               </Link>
             </span>
           ) : (
-            <div className="relative">
+            <div ref={dropRef} className="relative">
               <button
                 onClick={() => setDropOpen((v) => !v)}
                 aria-haspopup="menu"
