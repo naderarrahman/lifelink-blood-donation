@@ -1,8 +1,8 @@
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export async function POST(req: Request) {
-  const session = await auth.api.getSession({ headers: req.headers }).catch(() => null);
+  const session = await getAuth().api.getSession({ headers: req.headers }).catch(() => null);
   if (!session) return Response.json({ message: "Please log in to upload an avatar" }, { status: 401 });
   const key = process.env.IMGBB_API_KEY;
   if (!key) return Response.json({ message: "Image upload is not configured (IMGBB_API_KEY missing)" }, { status: 503 });
