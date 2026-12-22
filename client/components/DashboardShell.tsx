@@ -7,7 +7,7 @@ import { signOut } from "@/lib/auth-client";
 import { DashboardProfileContext, loginHref, useProfile } from "@/components/hooks";
 import { RoleBadge, UserStatusBadge } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
-import { resolveDashboardHeader } from "@/components/dashboard-route-meta";
+import { canAccessDashboardRoute, resolveDashboardHeader } from "@/components/dashboard-route-meta";
 import { cn } from "@/lib/utils";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -15,7 +15,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (ready && !profile) router.replace(loginHref(pathname)); }, [ready, profile, router, pathname]);
+  const routeAllowed = profileSettled && profile ? canAccessDashboardRoute(pathname, profile.role) : true;
+  useEffect(() => {
+    if (ready && !profile) {
+      router.replace(loginHref(pathname));
+    } else if (profileSettled && profile && !canAccessDashboardRoute(pathname, profile.role)) {
+      router.replace("/dashboard");
+    }
+  }, [ready, profile, profileSettled, router, pathname]);
   const [prevPath, setPrevPath] = useState(pathname);
   if (pathname !== prevPath) { setPrevPath(pathname); setOpen(false); }
   const contentScrollRef = useRef<HTMLDivElement>(null);
@@ -33,14 +40,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <span className="font-heading text-lg font-extrabold text-[#881337]">Life<span className="text-foreground">Link</span></span>
     </div>
   );
-  // Personalized metadata only from the settled profile: while the gate is
-  // showing, the header renders skeleton bars instead of any user details.
-  const headerMeta = resolveDashboardHeader(pathname, profileSettled ? profile : null);
+  // Personalized metadata only from a settled, route-authorized profile: while
+  // unsettled or redirecting an unauthorized route, the header renders skeleton bars.
+  const canShowHeaderMeta = profileSettled && !!profile && routeAllowed;
+  const headerMeta = resolveDashboardHeader(pathname, canShowHeaderMeta ? profile : null);
   const dashboardHeader = (
     <div className="flex min-h-[6.5rem] shrink-0 items-start gap-2 border-b border-border bg-card px-4 py-4 sm:px-6 lg:min-h-[7.5rem] lg:px-8">
       <button aria-label="Open dashboard menu" aria-expanded={open} onClick={() => setOpen(true)} className="mt-1 rounded-md p-2 hover:bg-secondary lg:hidden"><Menu className="size-5" aria-hidden /></button>
       <div key={pathname} className="min-w-0 motion-safe:animate-in motion-safe:fade-in motion-safe:blur-in-2 motion-safe:duration-200">
-        {profileSettled ? (
+        {canShowHeaderMeta ? (
           <>
             <h1 className="truncate font-heading text-[1.75rem] font-extrabold leading-tight text-foreground sm:text-3xl">{headerMeta.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground sm:text-[15px]">{headerMeta.subtitle}</p>
@@ -54,9 +62,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
-  // Fail closed: stable shell chrome (brand + header, no nav/user/content)
-  // while unsettled; the shared frame centers inside the content area.
-  if (!ready || !profile || !profileSettled) return (
+  // Fail closed: stable shell chrome (brand + skeleton header, no nav/user/content)
+  // while unsettled or redirecting an unauthorized route.
+  if (!ready || !profile || !profileSettled || !routeAllowed) return (
     <div className="flex h-dvh overflow-hidden">
       <aside className="hidden w-65 shrink-0 border-r border-border bg-card lg:block" aria-label="Dashboard sidebar">{sidebarBrand}</aside>
       <div className="flex min-w-0 flex-1 flex-col min-h-0">
