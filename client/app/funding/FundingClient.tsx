@@ -6,6 +6,7 @@ import { api, errMsg } from "@/lib/api";
 import { useRequireAuth } from "@/components/hooks";
 import { ErrorBanner, Field, Modal, Spinner, SuccessBanner, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import type { Funding, FundingList } from "@/lib/types";
 
 function FundingInner() {
@@ -33,11 +34,19 @@ function FundingInner() {
     const sessionId = params.get("session_id");
     if (params.get("payment") === "success" && sessionId) {
       api.post("/api/funding/verify", { sessionId })
-        .then(() => setNote("Thank you! Your contribution has been verified and recorded."))
-        .catch((e) => setNote(errMsg(e, "Payment returned — verification is pending.")))
+        .then(() => {
+          setNote("Thank you! Your contribution has been verified and recorded.");
+          toast.success("Thank you! Your contribution has been verified.");
+        })
+        .catch((e) => {
+          const msg = errMsg(e, "Payment returned — verification is pending.");
+          setNote(msg);
+          toast.error(msg);
+        })
         .finally(() => { router.replace("/funding"); load(); });
     } else if (params.get("payment") === "cancelled") {
       // Notice derives from cancelledOnArrival state, so it persists after the URL is cleaned.
+      toast.info("Payment cancelled — no charge was made.");
       router.replace("/funding");
       api.get<FundingList>("/api/funding")
         .then(applyList)
@@ -57,7 +66,11 @@ function FundingInner() {
     try {
       const r = await api.post<{ url: string }>("/api/funding/checkout", { amount: Number(amount) });
       if (r.url) window.location.href = r.url; else throw new Error("Stripe did not return a checkout URL.");
-    } catch (e) { setErr(errMsg(e, "Could not start payment.")); } finally { setBusy(false); }
+    } catch (e) {
+      const msg = errMsg(e, "Could not start payment.");
+      setErr(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const displayNote = note || (cancelledOnArrival ? "Payment cancelled — no charge was made." : "");
   return (

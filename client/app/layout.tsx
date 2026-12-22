@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Chatbot } from "@/components/Chatbot";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { Toaster } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main>{children}</main>
           <Footer />
           <Chatbot />
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

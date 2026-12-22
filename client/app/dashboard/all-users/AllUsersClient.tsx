@@ -7,6 +7,7 @@ import { Pagination } from "@/components/RequestTable";
 import { ErrorBanner, Modal, RoleBadge, Spinner, UserStatusBadge } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import type { Profile } from "@/lib/types";
 
 type Pending = { user: Profile; action: "block" | "unblock" | "volunteer" | "admin" } | null;
@@ -66,8 +67,22 @@ export function AllUsersClient() {
   const confirm = async () => {
     if (!pending) return; setBusy(true); setActionErr("");
     const body = pending.action === "block" ? { status: "blocked" } : pending.action === "unblock" ? { status: "active" } : pending.action === "volunteer" ? { role: "volunteer" } : { role: "admin" };
-    try { await api.patch(`/api/admin/users/${pending.user.id}`, body); setPending(null); reload(); }
-    catch (e) { setActionErr(errMsg(e, "Action failed.")); } finally { setBusy(false); }
+    const successMsg = {
+      block: `${pending.user.name} has been blocked.`,
+      unblock: `${pending.user.name} has been unblocked.`,
+      volunteer: `${pending.user.name} is now a volunteer.`,
+      admin: `${pending.user.name} is now an admin.`,
+    }[pending.action];
+    try {
+      await api.patch(`/api/admin/users/${pending.user.id}`, body);
+      setPending(null);
+      toast.success(successMsg);
+      reload();
+    } catch (e) {
+      const msg = errMsg(e, "Action failed.");
+      setActionErr(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const label = pending ? { block: "Block", unblock: "Unblock", volunteer: "Make volunteer", admin: "Make admin" }[pending.action] : "";
   return (

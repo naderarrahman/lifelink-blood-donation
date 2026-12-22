@@ -8,6 +8,7 @@ import { LocationSelects } from "@/components/LocationSelects";
 import { ErrorBanner, Field, RoleBadge, SuccessBanner, UserStatusBadge, inputCls, readOnlyCls } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 export default function ProfilePage() {
@@ -30,8 +31,14 @@ export default function ProfilePage() {
       let avatar: string | undefined;
       if (file) avatar = await uploadAvatar(file);
       await api.patch("/api/users/me/profile", { name: f.name, bloodGroup: f.bloodGroup || undefined, district: f.district || undefined, upazila: f.upazila || undefined, ...(avatar ? { avatar } : {}) });
-      setOk("Profile updated."); setEditing(false); setFile(null); window.location.reload();
-    } catch (ex) { setErr(errMsg(ex, "Could not save profile.")); } finally { setBusy(false); }
+      setOk("Profile updated."); setEditing(false); setFile(null);
+      toast.success(avatar ? "Profile and avatar updated." : "Profile updated.");
+      setTimeout(() => window.location.reload(), 650);
+    } catch (ex) {
+      const msg = errMsg(ex, "Could not save profile.");
+      setErr(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const dis = !editing;
   return (

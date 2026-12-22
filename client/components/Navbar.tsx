@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Droplet, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 export function BrandMark() {
   return (
@@ -60,9 +61,14 @@ export function Navbar() {
     setDropOpen(false);
     setMenuOpen(false);
 
-    await signOut();
-    router.push("/");
-    router.refresh();
+    try {
+      await signOut();
+      toast.success("You have been logged out.");
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out. Please try again.");
+    }
   };
 
   const links = (

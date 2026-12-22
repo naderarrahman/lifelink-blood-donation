@@ -6,6 +6,7 @@ import { useDashboardProfile } from "@/components/hooks";
 import { RequestForm } from "@/components/RequestForm";
 import { ErrorBanner } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
+import { toast } from "@/components/ui/toast";
 import type { DonationRequest } from "@/lib/types";
 
 export function EditRequestClient() {
@@ -50,8 +51,15 @@ export function EditRequestClient() {
         {submitErr ? <div className="mb-4"><ErrorBanner message={submitErr} /></div> : null}
         <RequestForm profile={profile} initial={doc} submitLabel="Update Donation Request" busy={busy} onSubmit={async (v) => {
           setBusy(true); setSubmitErr("");
-          try { await api.patch(`/api/donation-requests/${id}`, v); router.push(profile.role === "admin" ? "/dashboard/all-blood-donation-request" : "/dashboard/my-donation-requests"); }
-          catch (e) { setSubmitErr(errMsg(e, "Could not update request.")); } finally { setBusy(false); }
+          try {
+            await api.patch(`/api/donation-requests/${id}`, v);
+            toast.success("Donation request updated.");
+            router.push(profile.role === "admin" ? "/dashboard/all-blood-donation-request" : "/dashboard/my-donation-requests");
+          } catch (e) {
+            const msg = errMsg(e, "Could not update request.");
+            setSubmitErr(msg);
+            toast.error(msg);
+          } finally { setBusy(false); }
         }} />
       </div>
     </div>

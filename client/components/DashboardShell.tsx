@@ -8,6 +8,7 @@ import { DashboardProfileContext, loginHref, useProfile } from "@/components/hoo
 import { RoleBadge, UserStatusBadge } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { canAccessDashboardRoute, resolveDashboardHeader } from "@/components/dashboard-route-meta";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -87,7 +88,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     { href: "/dashboard/all-users", label: "All Users", icon: Users, show: role === "admin" },
     { href: "/funding", label: "Funding", icon: HandCoins, show: true },
   ].filter((n) => n.show);
-  const logout = async () => { await signOut(); router.push("/"); router.refresh(); };
+  const logout = async () => {
+    try {
+      await signOut();
+      toast.success("You have been logged out.");
+      router.push("/");
+      router.refresh();
+    } catch {
+      toast.error("Could not log out. Please try again.");
+    }
+  };
   const sidebar = (
     <div className="flex h-full flex-col">
       {sidebarBrand}

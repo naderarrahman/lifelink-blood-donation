@@ -6,6 +6,7 @@ import { api, errMsg } from "@/lib/api";
 import { useRequireAuth } from "@/components/hooks";
 import { BloodBadge, ErrorBanner, Field, Modal, Spinner, StatusBadge, SuccessBanner, inputCls, readOnlyCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { DonationRequest } from "@/lib/types";
 
@@ -34,9 +35,16 @@ export function RequestDetailsClient() {
   const canDonate = profile!.role === "donor" || profile!.role === "admin";
   const confirm = async () => {
     setBusy(true); setErr("");
-    try { const d = await api.post<DonationRequest>(`/api/donation-requests/${id}/claim`); setReqDoc(d); setModal(false); setDone("Thank you! This request is now in progress with you as the donor."); }
-    catch (e) { setErr(errMsg(e, "Could not confirm donation.")); }
-    finally { setBusy(false); }
+    try {
+      const d = await api.post<DonationRequest>(`/api/donation-requests/${id}/claim`);
+      setReqDoc(d); setModal(false);
+      setDone("Thank you! This request is now in progress with you as the donor.");
+      toast.success("Thank you! You have claimed this donation request.");
+    } catch (e) {
+      const msg = errMsg(e, "Could not confirm donation.");
+      setErr(msg);
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
   const rows: [string, React.ReactNode][] = [
     ["Recipient", reqDoc.recipientName],

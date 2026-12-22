@@ -7,6 +7,7 @@ import { signIn } from "@/lib/auth-client";
 import { isSafeInternalPath, safeNextPath } from "@/components/hooks";
 import { ErrorBanner, Field, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 function LoginForm() {
   const router = useRouter();
@@ -20,9 +21,14 @@ function LoginForm() {
     try {
       const { error } = await signIn.email({ email, password });
       if (error) throw new Error(error.message || "Invalid email or password");
+      toast.success("Signed in successfully.");
       router.push(safeNextPath(params.get("next")));
       router.refresh();
-    } catch (ex) { setErr(errMsg(ex, "Login failed. Please try again.")); }
+    } catch (ex) {
+      const msg = errMsg(ex, "Login failed. Please try again.");
+      setErr(msg);
+      toast.error(msg);
+    }
     finally { setBusy(false); }
   };
   return (

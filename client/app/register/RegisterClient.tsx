@@ -9,6 +9,7 @@ import { BLOOD_GROUPS } from "@/lib/types";
 import { LocationSelects } from "@/components/LocationSelects";
 import { ErrorBanner, Field, inputCls } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 function RegisterForm() {
   const router = useRouter();
@@ -30,9 +31,21 @@ function RegisterForm() {
       const { error } = await signUp.email(payload as unknown as Parameters<typeof signUp.email>[0]);
       if (error) throw new Error(error.message || "Registration failed");
       // Avatar uploads require a session, so upload after signup and save to profile.
-      if (file) { try { const url = await uploadAvatar(file); await api.patch("/api/users/me/profile", { avatar: url }); } catch { /* avatar can be added later from Profile */ } }
+      if (file) {
+        try {
+          const url = await uploadAvatar(file);
+          await api.patch("/api/users/me/profile", { avatar: url });
+        } catch {
+          toast.error("Account created, but avatar upload failed. You can update it in Profile.");
+        }
+      }
+      toast.success("Account created! Welcome to LifeLink.");
       router.push(safeNextPath(params.get("next")));
-    } catch (ex) { setErr(errMsg(ex, "Registration failed. Please try again.")); }
+    } catch (ex) {
+      const msg = errMsg(ex, "Registration failed. Please try again.");
+      setErr(msg);
+      toast.error(msg);
+    }
     finally { setBusy(false); }
   };
   return (

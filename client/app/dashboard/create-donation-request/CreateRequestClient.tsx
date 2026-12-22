@@ -6,6 +6,7 @@ import { useDashboardProfile } from "@/components/hooks";
 import { RequestForm } from "@/components/RequestForm";
 import { ErrorBanner, SuccessBanner } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
+import { toast } from "@/components/ui/toast";
 
 export function CreateRequestClient() {
   const { profile, ready, profileSettled } = useDashboardProfile();
@@ -32,8 +33,16 @@ export function CreateRequestClient() {
         ) : (
           <RequestForm profile={profile} submitLabel="Request" busy={busy} onSubmit={async (v) => {
             setBusy(true); setErr("");
-            try { await api.post("/api/donation-requests", v); setOk("Request created and now pending."); setTimeout(() => router.push("/dashboard/my-donation-requests"), 600); }
-            catch (e) { setErr(errMsg(e, "Could not create request.")); } finally { setBusy(false); }
+            try {
+              await api.post("/api/donation-requests", v);
+              setOk("Request created and now pending.");
+              toast.success("Donation request created.");
+              setTimeout(() => router.push("/dashboard/my-donation-requests"), 600);
+            } catch (e) {
+              const msg = errMsg(e, "Could not create request.");
+              setErr(msg);
+              toast.error(msg);
+            } finally { setBusy(false); }
           }} />
         )}
       </div>

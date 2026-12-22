@@ -7,6 +7,7 @@ import {api, errMsg } from "@/lib/api";
 import type { DonationRequest, Profile } from "@/lib/types";
 import { BloodBadge, EmptyState, Modal, StatusBadge } from "@/components/ui";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 
 interface Props { items: DonationRequest[]; profile: Profile; mode: "mine" | "all"; onChanged?: () => void }
 export function RequestTable({ items, profile, mode, onChanged }: Props) {
@@ -15,11 +16,19 @@ export function RequestTable({ items, profile, mode, onChanged }: Props) {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const isVolunteer = profile.role === "volunteer";
-  const act = async (id: string, fn: () => Promise<unknown>) => {
+  const act = async (id: string, fn: () => Promise<unknown>, successMsg: string) => {
     setBusy(id); setErr("");
-    try { await fn(); onChanged?.(); } catch (e) { setErr(errMsg(e, "Action failed")); } finally { setBusy(""); }
+    try { await fn(); toast.success(successMsg); onChanged?.(); }
+    catch (e) { const msg = errMsg(e, "Action failed"); setErr(msg); toast.error(msg); }
+    finally { setBusy(""); }
   };
-  const setStatus = (r: DonationRequest, status: string) => act(r.id, () => api.patch(`/api/donation-requests/${r.id}/status`, { status }));
+  const statusLabel: Record<string, string> = {
+    inprogress: "Donation request marked as in progress.",
+    done: "Donation request marked as done.",
+    canceled: "Donation request canceled.",
+  };
+  const setStatus = (r: DonationRequest, status: string) =>
+    act(r.id, () => api.patch(`/api/donation-requests/${r.id}/status`, { status }), statusLabel[status] ?? "Status updated.");
   if (!items.length) return <EmptyState title="No donation requests found" body="Try a different status filter, or create a new request." />;
   return (
     <div>
@@ -66,7 +75,7 @@ export function RequestTable({ items, profile, mode, onChanged }: Props) {
         <p className="text-sm text-muted-foreground">Delete the request for <strong className="text-foreground">{toDelete?.recipientName}</strong>? This cannot be undone.</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="outline" onClick={() => setToDelete(null)}>Cancel</Button>
-          <Button className="bg-red-700 hover:bg-red-800" disabled={busy === toDelete?.id} onClick={async () => { if (!toDelete) return; await act(toDelete.id, () => api.del(`/api/donation-requests/${toDelete.id}`)); setToDelete(null); }}>Delete</Button>
+          <Button className="bg-red-700 hover:bg-red-800" disabled={busy === toDelete?.id} onClick={async () => { if (!toDelete) return; await act(toDelete.id, () => api.del(`/api/donation-requests/${toDelete.id}`), "Donation request deleted."); setToDelete(null); }}>Delete</Button>
         </div>
       </Modal>
       <span className="sr-only">{mode}</span>
