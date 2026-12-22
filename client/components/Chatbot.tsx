@@ -42,7 +42,7 @@ export function Chatbot() {
             <p className="font-heading font-bold">Blood Donation Assistant</p>
             <button aria-label="Close assistant" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-white/20"><X className="size-5" aria-hidden /></button>
           </header>
-          <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">General education only. For personal medical advice, consult a healthcare professional — the assistant cannot diagnose.</p>
+          <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">General education only. For personal medical advice, consult a healthcare professional — the assistant cannot diagnose.</p>
           <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
             {msgs.map((m, i) => (
               <Fragment key={i}>
@@ -54,10 +54,10 @@ export function Chatbot() {
               </Fragment>
             ))}
             {busy ? <p className="text-sm text-muted-foreground">Thinking…</p> : null}
-            {error ? <p role="alert" className="text-sm font-medium text-red-700">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">{error}</p> : null}
           </div>
           <div className="flex flex-wrap gap-1.5 px-3 pb-2">
-            {QUICK.map((q) => <button key={q} onClick={() => send(q)} className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-[#881337] hover:bg-rose-100">{q}</button>)}
+            {QUICK.map((q) => <button key={q} onClick={() => send(q)} className="rounded-full border border-rose-200 bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground hover:opacity-90 dark:border-rose-900/60">{q}</button>)}
           </div>
           <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); send(input); }}>
             <label htmlFor="chat-input" className="sr-only">Message the assistant</label>

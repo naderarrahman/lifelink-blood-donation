@@ -29,7 +29,7 @@ export function ContactForm() {
       {err ? <ErrorBanner message={err} /> : null}{ok ? <SuccessBanner message={ok} /> : null}
       <Field label="Name" htmlFor="contact-name"><input id="contact-name" required value={form.name} onChange={set("name")} className={inputCls} placeholder="Your name" /></Field>
       <Field label="Email" htmlFor="contact-email"><input id="contact-email" type="email" required value={form.email} onChange={set("email")} className={inputCls} placeholder="you@example.com" /></Field>
-      <Field label="Message" htmlFor="contact-message"><textarea id="contact-message" required rows={4} value={form.message} onChange={set("message")} className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#881337]" placeholder="How can we help?" /></Field>
+      <Field label="Message" htmlFor="contact-message"><textarea id="contact-message" required rows={4} value={form.message} onChange={set("message")} className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" placeholder="How can we help?" /></Field>
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">{busy ? "Sending…" : "Send Message"}</Button>
     </form>
   );

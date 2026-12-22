@@ -96,18 +96,18 @@ export const toast = {
 
 const VARIANT_STYLE: Record<ToastVariant, { card: string; iconWrap: string; Icon: typeof CheckCircle2 }> = {
   success: {
-    card: "border-emerald-200 bg-card",
-    iconWrap: "bg-emerald-50 text-emerald-700",
+    card: "border-emerald-200 bg-card dark:border-emerald-900/60",
+    iconWrap: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
     Icon: CheckCircle2,
   },
   error: {
-    card: "border-red-200 bg-card",
-    iconWrap: "bg-red-50 text-[#B91C1C]",
+    card: "border-red-200 bg-card dark:border-red-900/60",
+    iconWrap: "bg-red-50 text-[#B91C1C] dark:bg-red-950/60 dark:text-red-300",
     Icon: AlertCircle,
   },
   info: {
     card: "border-border bg-card",
-    iconWrap: "bg-[#FFF1F2] text-[#881337]",
+    iconWrap: "bg-accent text-accent-foreground",
     Icon: Info,
   },
 };

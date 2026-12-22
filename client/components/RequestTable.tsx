@@ -32,7 +32,7 @@ export function RequestTable({ items, profile, mode, onChanged }: Props) {
   if (!items.length) return <EmptyState title="No donation requests found" body="Try a different status filter, or create a new request." />;
   return (
     <div>
-      {err ? <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-800">{err}</p> : null}
+      {err ? <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">{err}</p> : null}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead>
@@ -46,9 +46,9 @@ export function RequestTable({ items, profile, mode, onChanged }: Props) {
               const own = r.requesterId === profile.id;
               const canManage = !isVolunteer && (own || profile.role === "admin");
               return (
-                <tr key={r.id} className="border-t border-border align-top hover:bg-[#FAF8F5]">
+                <tr key={r.id} className="border-t border-border align-top hover:bg-muted/50">
                   <td className="px-4 py-3 font-medium">{r.recipientName}</td>
-                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1"><MapPin className="size-4 text-[#881337]" aria-hidden />{r.recipientUpazila}, {r.recipientDistrict}</span></td>
+                  <td className="px-4 py-3"><span className="inline-flex items-center gap-1"><MapPin className="size-4 text-[#881337] dark:text-rose-300" aria-hidden />{r.recipientUpazila}, {r.recipientDistrict}</span></td>
                   <td className="px-4 py-3 tabular-nums">
                     <span className="flex items-center gap-1"><Calendar className="size-4" aria-hidden />{r.donationDate}</span>
                     <span className="flex items-center gap-1 text-muted-foreground"><Clock className="size-4" aria-hidden />{r.donationTime}</span>
@@ -58,9 +58,9 @@ export function RequestTable({ items, profile, mode, onChanged }: Props) {
                   <td className="px-4 py-3">{r.status === "inprogress" && r.donor ? <span>{r.donor.name}<br /><span className="text-xs text-muted-foreground">{r.donor.email}</span></span> : <span className="text-muted-foreground">—</span>}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Link href={`/donation-requests/${r.id}`} aria-label={`View request for ${r.recipientName}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-white px-2.5 text-xs font-medium hover:bg-secondary"><Eye className="size-3.5" aria-hidden />View</Link>
-                      {canManage ? <button onClick={() => router.push(`/dashboard/my-donation-requests/${r.id}/edit`)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-white px-2.5 text-xs font-medium hover:bg-secondary"><Pencil className="size-3.5" aria-hidden />Edit</button> : null}
-                      {canManage ? <button onClick={() => setToDelete(r)} className="inline-flex h-8 items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 text-xs font-medium text-red-700 hover:bg-red-50"><Trash2 className="size-3.5" aria-hidden />Delete</button> : null}
+                      <Link href={`/donation-requests/${r.id}`} aria-label={`View request for ${r.recipientName}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"><Eye className="size-3.5" aria-hidden />View</Link>
+                      {canManage ? <button onClick={() => router.push(`/dashboard/my-donation-requests/${r.id}/edit`)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"><Pencil className="size-3.5" aria-hidden />Edit</button> : null}
+                      {canManage ? <button onClick={() => setToDelete(r)} className="inline-flex h-8 items-center gap-1 rounded-md border border-red-200 bg-card px-2.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-300 dark:hover:bg-red-950/50"><Trash2 className="size-3.5" aria-hidden />Delete</button> : null}
                       {r.status === "pending" && (isVolunteer || profile.role === "admin") ? <Button size="sm" disabled={busy === r.id} onClick={() => setStatus(r, "inprogress")}>Start</Button> : null}
                       {r.status === "inprogress" && (canManage || isVolunteer) ? <><Button size="sm" disabled={busy === r.id} onClick={() => setStatus(r, "done")}>Done</Button>{canManage ? <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => setStatus(r, "canceled")}>Cancel</Button> : null}</> : null}
                     </div>

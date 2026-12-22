@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Droplet, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "@/components/ui/toast";
 
 export function BrandMark() {
@@ -14,7 +15,7 @@ export function BrandMark() {
       <span className="flex size-9 items-center justify-center rounded-lg bg-[#881337] text-white">
         <Droplet className="size-5" aria-hidden />
       </span>
-      <span className="font-heading text-xl font-extrabold tracking-tight text-[#881337]">
+      <span className="font-heading text-xl font-extrabold tracking-tight text-[#881337] dark:text-rose-300">
         Life<span className="text-foreground">Link</span>
       </span>
     </Link>
@@ -75,14 +76,14 @@ export function Navbar() {
     <>
       <Link
         href="/donation-requests"
-        className="text-sm font-medium text-foreground hover:text-[#881337]"
+        className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
       >
         Donation Requests
       </Link>
 
       <Link
         href="/search-donors"
-        className="text-sm font-medium text-foreground hover:text-[#881337]"
+        className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
       >
         Search Donors
       </Link>
@@ -90,7 +91,7 @@ export function Navbar() {
       {user ? (
         <Link
           href="/funding"
-          className="text-sm font-medium text-foreground hover:text-[#881337]"
+          className="text-sm font-medium text-foreground hover:text-[#881337] dark:hover:text-rose-300"
         >
           Funding
         </Link>
@@ -101,7 +102,7 @@ export function Navbar() {
   if (isDashboardRoute) return null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <nav
         className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
         aria-label="Main"
@@ -110,6 +111,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-6 md:flex">
           {links}
+          <ThemeToggle variant="compact" />
 
           {isPending ? null : !user ? (
             <span className="flex items-center gap-2">
@@ -128,7 +130,7 @@ export function Navbar() {
                 aria-haspopup="menu"
                 aria-expanded={dropOpen}
                 aria-label="Account menu"
-                className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary font-bold text-[#881337] focus-visible:ring-2 focus-visible:ring-[#881337]"
+                className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary font-bold text-[#881337] focus-visible:ring-2 focus-visible:ring-ring dark:text-rose-300"
               >
                 {user.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -194,9 +196,10 @@ export function Navbar() {
       </nav>
 
       {menuOpen ? (
-        <div className="border-t border-border bg-white px-4 py-4 md:hidden">
+        <div className="border-t border-border bg-card px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3">
             {links}
+            <ThemeToggle variant="segmented" />
 
             {isPending ? null : !user ? (
               <span className="flex gap-2">

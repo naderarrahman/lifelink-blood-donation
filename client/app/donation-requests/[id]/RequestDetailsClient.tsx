@@ -71,7 +71,7 @@ export function RequestDetailsClient() {
           <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{reqDoc.requestMessage}</p>
         </div>
         {reqDoc.status === "inprogress" && reqDoc.donor ? (
-          <p className="mt-5 flex items-center gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900"><HeartHandshake className="size-4" aria-hidden /> Donor: {reqDoc.donor.name} ({reqDoc.donor.email})</p>
+          <p className="mt-5 flex items-center gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:bg-sky-950/50 dark:text-sky-200"><HeartHandshake className="size-4" aria-hidden /> Donor: {reqDoc.donor.name} ({reqDoc.donor.email})</p>
         ) : null}
         <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1"><MapPin className="size-4" aria-hidden />{reqDoc.hospitalName}</span>
@@ -81,7 +81,7 @@ export function RequestDetailsClient() {
         {reqDoc.status === "pending" && !own && canDonate ? (
           <div className="mt-6">
             <Button onClick={() => setModal(true)} disabled={blocked}><Droplet className="size-4" aria-hidden /> Donate</Button>
-            {blocked ? <p className="mt-2 text-sm font-medium text-red-700">Your account is blocked, so you cannot claim donations.</p> : null}
+            {blocked ? <p className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">Your account is blocked, so you cannot claim donations.</p> : null}
             {own ? <p className="mt-2 text-sm text-muted-foreground">This is your own request.</p> : null}
           </div>
         ) : reqDoc.status === "pending" && own ? <p className="mt-6 text-sm text-muted-foreground">This is your own request — another donor needs to claim it.</p> : null}

@@ -39,7 +39,7 @@ export function EditRequestClient() {
     return (
       <div className="mx-auto max-w-3xl">
         <div className="rounded-xl border border-border bg-card p-6">
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">Your account is blocked, so you cannot edit this request. Please contact an administrator.</p>
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">Your account is blocked, so you cannot edit this request. Please contact an administrator.</p>
         </div>
       </div>
     );

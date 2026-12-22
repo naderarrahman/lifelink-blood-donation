@@ -8,6 +8,7 @@ import { DashboardProfileContext, loginHref, useProfile } from "@/components/hoo
 import { RoleBadge, UserStatusBadge } from "@/components/ui";
 import { DashboardLoadingFrame } from "@/components/DashboardLoadingFrame";
 import { canAccessDashboardRoute, resolveDashboardHeader } from "@/components/dashboard-route-meta";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const sidebarBrand = (
     <div className="flex h-[6.5rem] items-center gap-2 border-b border-border px-5 lg:h-[7.5rem]">
       <span className="flex size-9 items-center justify-center rounded-lg bg-[#881337] text-white"><Droplet className="size-5" aria-hidden /></span>
-      <span className="font-heading text-lg font-extrabold text-[#881337]">Life<span className="text-foreground">Link</span></span>
+      <span className="font-heading text-lg font-extrabold text-[#881337] dark:text-rose-300">Life<span className="text-foreground">Link</span></span>
     </div>
   );
   // Personalized metadata only from a settled, route-authorized profile: while
@@ -102,7 +103,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-full flex-col">
       {sidebarBrand}
       <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-        {profile.avatar || profile.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.avatar ?? profile.image} alt="" className="size-11 rounded-full object-cover" /> : <span className="flex size-11 items-center justify-center rounded-full bg-rose-50 font-bold text-[#881337]" aria-hidden>{profile.name?.[0] ?? "U"}</span>}
+        {profile.avatar || profile.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.avatar ?? profile.image} alt="" className="size-11 rounded-full object-cover" /> : <span className="flex size-11 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden>{profile.name?.[0] ?? "U"}</span>}
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{profile.name}</p>
           <p className="flex flex-wrap gap-1 pt-1"><RoleBadge role={role} /><UserStatusBadge status={profile.status} /></p>
@@ -116,13 +117,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           const isActive = pathname === n.href || (n.href !== "/dashboard" && !!pathname && pathname.startsWith(`${n.href}/`));
           return (
             <Link key={n.href} href={n.href} aria-current={isActive ? "page" : undefined}
-              className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-secondary", isActive && "bg-rose-50 text-[#881337]")}>
+              className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-secondary", isActive && "bg-accent text-accent-foreground")}>
               <n.icon className="size-4.5 shrink-0" aria-hidden />{n.label}
             </Link>
           );
         })}
       </nav>
-      <div className="space-y-1 border-t border-border p-3">
+      <div className="space-y-2 border-t border-border p-3">
+        <ThemeToggle variant="segmented" />
         <Link href="/" className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium hover:bg-secondary"><Home className="size-4.5" aria-hidden /> Home</Link>
         <button onClick={logout} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium hover:bg-secondary"><LogOut className="size-4.5" aria-hidden /> Logout</button>
       </div>

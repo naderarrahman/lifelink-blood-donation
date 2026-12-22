@@ -54,7 +54,7 @@ export default function SearchDonorsPage() {
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((d) => (
                 <article key={d.id} className="flex h-full flex-col items-center rounded-xl border border-border bg-card p-5 text-center">
-                  {d.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={d.avatar} alt="" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-rose-50 font-heading text-2xl font-extrabold text-[#881337]" aria-hidden>{d.name?.[0] ?? "?"}</span>}
+                  {d.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={d.avatar} alt="" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-accent font-heading text-2xl font-extrabold text-accent-foreground" aria-hidden>{d.name?.[0] ?? "?"}</span>}
                   <h2 className="mt-3 font-heading font-bold">{d.name}</h2>
                   <p className="mt-1"><BloodBadge group={d.bloodGroup} /></p>
                   <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-4" aria-hidden />{d.upazila}, {d.district}</p>

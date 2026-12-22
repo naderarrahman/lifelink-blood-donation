@@ -37,7 +37,7 @@ function LoginForm() {
       <Field label="Email" htmlFor="lg-email"><input id="lg-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="you@example.com" autoComplete="email" /></Field>
       <Field label="Password" htmlFor="lg-pass"><input id="lg-pass" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} autoComplete="current-password" /></Field>
       <Button type="submit" disabled={busy} className="w-full">{busy ? "Signing in…" : "Login"}</Button>
-      <p className="text-center text-sm text-muted-foreground">New to LifeLink? <Link href={isSafeInternalPath(params.get("next")) ? `/register?next=${encodeURIComponent(params.get("next")!)}` : "/register"} className="font-bold text-[#881337] underline underline-offset-4">Register</Link></p>
+      <p className="text-center text-sm text-muted-foreground">New to LifeLink? <Link href={isSafeInternalPath(params.get("next")) ? `/register?next=${encodeURIComponent(params.get("next")!)}` : "/register"} className="font-bold text-[#881337] underline underline-offset-4 dark:text-rose-300">Register</Link></p>
     </form>
   );
 }

@@ -42,7 +42,7 @@ export function RequestForm({ profile, initial, submitLabel, onSubmit, busy }: {
         <Field label="Donation time" htmlFor="rf-time"><input id="rf-time" type="time" required value={f.donationTime} onChange={set("donationTime")} className={inputCls} /></Field>
       </div>
       <Field label="Request message" htmlFor="rf-msg" hint="Explain why blood is needed, urgency, and any patient details the donor should know.">
-        <textarea id="rf-msg" required rows={4} minLength={10} value={f.requestMessage} onChange={set("requestMessage")} className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#881337]" />
+        <textarea id="rf-msg" required rows={4} minLength={10} value={f.requestMessage} onChange={set("requestMessage")} className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       </Field>
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">{busy ? "Saving…" : submitLabel}</Button>
     </form>

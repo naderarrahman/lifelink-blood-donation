@@ -62,7 +62,7 @@ export function AllRequestsClient() {
       <p className="text-sm text-muted-foreground">{profile.role === "volunteer" ? "As a volunteer you can filter requests and update status only (pending → inprogress → done)." : "Full management across all users' requests."}</p>
       <div className="mt-4 flex items-center gap-3">
         <label htmlFor="ar-status" className="text-sm font-medium">Filter by status</label>
-        <select id="ar-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-48 rounded-md border border-input bg-white px-3 text-sm">
+        <select id="ar-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-48 rounded-md border border-input bg-card px-3 text-sm text-foreground">
           {STATUS_FILTERS.map((s) => <option key={s || "all"} value={s}>{s ? s[0].toUpperCase() + s.slice(1) : "All statuses"}</option>)}
         </select>
       </div>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export default function DashboardError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="mx-auto flex min-h-[50vh] max-w-lg flex-col items-center justify-center px-4 py-12 text-center">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300">
         <AlertTriangle className="size-5" aria-hidden />
       </span>
       <h2 className="mt-4 font-heading text-xl font-extrabold text-foreground">Unable to load this dashboard view</h2>

@@ -73,7 +73,7 @@ function RegisterForm() {
           <Field label="Confirm password" htmlFor="rg-confirm"><input id="rg-confirm" type="password" required value={form.confirm} onChange={set("confirm")} className={inputCls} autoComplete="new-password" /></Field>
         </div>
         <Button type="submit" disabled={busy} className="w-full">{busy ? "Creating account…" : "Register"}</Button>
-        <p className="text-center text-sm text-muted-foreground">Already registered? <Link href={isSafeInternalPath(params.get("next")) ? `/login?next=${encodeURIComponent(params.get("next")!)}` : "/login"} className="font-bold text-[#881337] underline underline-offset-4">Login</Link></p>
+        <p className="text-center text-sm text-muted-foreground">Already registered? <Link href={isSafeInternalPath(params.get("next")) ? `/login?next=${encodeURIComponent(params.get("next")!)}` : "/login"} className="font-bold text-[#881337] underline underline-offset-4 dark:text-rose-300">Login</Link></p>
       </form>
     </div>
   );

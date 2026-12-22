@@ -62,7 +62,7 @@ export default function DashboardHome() {
               { icon: Droplet, label: "Total Blood Donation Requests", value: stats.totalRequests },
             ].map((c) => (
               <div key={c.label} className="flex h-full items-center gap-4 rounded-xl border border-border bg-card p-5">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-[#881337]"><c.icon className="size-6" aria-hidden /></span>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground"><c.icon className="size-6" aria-hidden /></span>
                 <div><p className="font-heading text-2xl font-extrabold tabular-nums">{c.value}</p><p className="text-sm text-muted-foreground">{c.label}</p></div>
               </div>
             ))}
@@ -73,7 +73,7 @@ export default function DashboardHome() {
               {stats.dailyLast30.map((d) => (
                 <div key={d.date} className="flex items-center gap-2 text-xs tabular-nums">
                   <span className="w-20 shrink-0 text-muted-foreground">{d.date.slice(5)}</span>
-                  <span className="h-3 rounded bg-[#881337]/85" style={{ width: `${Math.max(2, (d.count / maxDay) * 70)}%` }} aria-hidden />
+                  <span className="h-3 rounded bg-primary/85" style={{ width: `${Math.max(2, (d.count / maxDay) * 70)}%` }} aria-hidden />
                   <span className="font-semibold">{d.count}</span>
                 </div>
               ))}

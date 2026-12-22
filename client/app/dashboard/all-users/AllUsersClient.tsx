@@ -89,7 +89,7 @@ export function AllUsersClient() {
     <div>
       <div className="flex items-center gap-3">
         <label htmlFor="au-status" className="text-sm font-medium">Filter by status</label>
-        <select id="au-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-44 rounded-md border border-input bg-white px-3 text-sm">
+        <select id="au-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-44 rounded-md border border-input bg-card px-3 text-sm text-foreground">
           <option value="">All statuses</option><option value="active">Active</option><option value="blocked">Blocked</option>
         </select>
       </div>
@@ -100,8 +100,8 @@ export function AllUsersClient() {
               <thead><tr className="bg-secondary text-xs font-semibold uppercase tracking-wide text-muted-foreground"><th className="px-4 py-3">User</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr></thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id} className="border-t border-border hover:bg-[#FAF8F5]">
-                    <td className="px-4 py-3"><span className="flex items-center gap-3">{u.avatar || u.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={u.avatar ?? u.image} alt="" className="size-9 rounded-full object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-rose-50 font-bold text-[#881337]" aria-hidden>{u.name?.[0] ?? "U"}</span>}<span className="font-medium">{u.name}</span></span></td>
+                  <tr key={u.id} className="border-t border-border hover:bg-muted/50">
+                    <td className="px-4 py-3"><span className="flex items-center gap-3">{u.avatar || u.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={u.avatar ?? u.image} alt="" className="size-9 rounded-full object-cover" /> : <span className="flex size-9 items-center justify-center rounded-full bg-accent font-bold text-accent-foreground" aria-hidden>{u.name?.[0] ?? "U"}</span>}<span className="font-medium">{u.name}</span></span></td>
                     <td className="px-4 py-3">{u.email}</td>
                     <td className="px-4 py-3"><RoleBadge role={u.role} /></td>
                     <td className="px-4 py-3"><UserStatusBadge status={u.status} /></td>

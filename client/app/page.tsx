@@ -13,10 +13,10 @@ const STEPS = [
 export default function HomePage() {
   return (
     <>
-      <section className="bg-[#FFF1F2]/60">
+      <section className="bg-accent/60">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-bold text-[#881337]"><HeartPulse className="size-4" aria-hidden /> BLOOD DONATION NETWORK</p>
+            <p className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-card px-3 py-1 text-xs font-bold text-[#881337] dark:border-rose-900/60 dark:text-rose-300"><HeartPulse className="size-4" aria-hidden /> BLOOD DONATION NETWORK</p>
             <h1 className="mt-4 font-heading text-4xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">Connecting blood donors. Saving lives.</h1>
             <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">LifeLink helps patients, donors and volunteers coordinate urgent blood requests across Bangladesh — from Dhaka to the smallest upazila.</p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -36,7 +36,7 @@ export default function HomePage() {
               <li><strong className="text-foreground">AB+ universal recipient:</strong> can receive from any group.</li>
               <li><strong className="text-foreground">Wait at least 3 months</strong> between whole-blood donations.</li>
             </ul>
-            <Link href="/donation-requests" className="mt-5 inline-block text-sm font-bold text-[#881337] underline underline-offset-4">See pending donation requests →</Link>
+            <Link href="/donation-requests" className="mt-5 inline-block text-sm font-bold text-[#881337] underline underline-offset-4 dark:text-rose-300">See pending donation requests →</Link>
           </div>
         </div>
       </section>
@@ -47,13 +47,13 @@ export default function HomePage() {
         <FeaturedRequests />
       </section>
 
-      <section className="border-y border-border bg-white" aria-labelledby="how">
+      <section className="border-y border-border bg-card" aria-labelledby="how">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <h2 id="how" className="text-center font-heading text-3xl font-extrabold">How it works</h2>
           <ol className="mt-10 grid gap-6 md:grid-cols-3">
             {STEPS.map((s) => (
-              <li key={s.n} className="flex h-full flex-col rounded-xl border border-border bg-[#FAF8F5] p-6">
-                <span className="font-heading text-3xl font-extrabold text-[#881337]" aria-hidden>{s.n}</span>
+              <li key={s.n} className="flex h-full flex-col rounded-xl border border-border bg-background p-6">
+                <span className="font-heading text-3xl font-extrabold text-[#881337] dark:text-rose-300" aria-hidden>{s.n}</span>
                 <h3 className="mt-2 font-heading text-lg font-bold">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
               </li>
@@ -66,9 +66,9 @@ export default function HomePage() {
         <div>
           <h2 id="contact" className="font-heading text-3xl font-extrabold">Contact us</h2>
           <p className="mt-3 max-w-prose text-muted-foreground">Questions, corrections or a hospital partnership? Reach the LifeLink team — we reply to every message stored through this form.</p>
-          <p className="mt-6 flex items-center gap-2 font-bold"><Phone className="size-5 text-[#881337]" aria-hidden /> +880 1700-000000</p>
-          <p className="mt-2 flex items-center gap-2 text-muted-foreground"><Mail className="size-5 text-[#881337]" aria-hidden /> hello@lifelink.org</p>
-          <p className="mt-2 flex items-center gap-2 text-muted-foreground"><MapPin className="size-5 text-[#881337]" aria-hidden /> Dhaka, Bangladesh</p>
+          <p className="mt-6 flex items-center gap-2 font-bold"><Phone className="size-5 text-[#881337] dark:text-rose-300" aria-hidden /> +880 1700-000000</p>
+          <p className="mt-2 flex items-center gap-2 text-muted-foreground"><Mail className="size-5 text-[#881337] dark:text-rose-300" aria-hidden /> hello@lifelink.org</p>
+          <p className="mt-2 flex items-center gap-2 text-muted-foreground"><MapPin className="size-5 text-[#881337] dark:text-rose-300" aria-hidden /> Dhaka, Bangladesh</p>
           <p className="mt-4 text-sm text-muted-foreground">For a life-threatening emergency, contact your nearest hospital or blood bank directly — LifeLink coordinates donors but is not an emergency service.</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-6"><ContactForm /></div>

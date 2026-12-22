@@ -29,7 +29,7 @@ export function CreateRequestClient() {
         {err ? <div className="mb-4"><ErrorBanner message={err} /></div> : null}
         {ok ? <div className="mb-4"><SuccessBanner message={ok} /></div> : null}
         {blocked ? (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">Your account is blocked, so you cannot create a donation request. Please contact an administrator.</p>
+          <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300">Your account is blocked, so you cannot create a donation request. Please contact an administrator.</p>
         ) : (
           <RequestForm profile={profile} submitLabel="Request" busy={busy} onSubmit={async (v) => {
             setBusy(true); setErr("");

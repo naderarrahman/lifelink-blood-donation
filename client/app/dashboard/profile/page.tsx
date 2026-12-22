@@ -48,7 +48,7 @@ export default function ProfilePage() {
       </div>
       <div className="mt-6 rounded-xl border border-border bg-card p-6">
         <div className="mb-6 flex items-center gap-4">
-          {profile.avatar || profile.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.avatar ?? profile.image} alt="Profile avatar" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-rose-50 font-heading text-3xl font-extrabold text-[#881337]" aria-hidden>{profile.name?.[0] ?? "U"}</span>}
+          {profile.avatar || profile.image ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={profile.avatar ?? profile.image} alt="Profile avatar" className="size-20 rounded-full object-cover" /> : <span className="flex size-20 items-center justify-center rounded-full bg-accent font-heading text-3xl font-extrabold text-accent-foreground" aria-hidden>{profile.name?.[0] ?? "U"}</span>}
           <div><p className="flex flex-wrap gap-1.5"><RoleBadge role={profile.role} /><UserStatusBadge status={profile.status} /></p><p className="mt-1 text-sm text-muted-foreground">{profile.email}</p></div>
         </div>
         {err ? <div className="mb-4"><ErrorBanner message={err} /></div> : null}

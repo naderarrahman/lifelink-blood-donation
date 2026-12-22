@@ -14,7 +14,7 @@ export function Footer() {
   const pathname = usePathname();
   if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
   return (
-    <footer className="bg-[#1C1917] text-stone-200">
+    <footer className="bg-[#1C1917] text-stone-200 dark:border-t dark:border-border dark:bg-[#191516]">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="space-y-3">
           <p className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-[#881337] text-white"><Droplet className="size-5" aria-hidden /></span><span className="font-heading text-xl font-extrabold text-white">LifeLink</span></p>

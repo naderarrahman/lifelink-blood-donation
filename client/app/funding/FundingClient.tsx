@@ -88,7 +88,7 @@ function FundingInner() {
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full min-w-[540px] text-left text-sm">
             <thead><tr className="bg-secondary text-xs font-semibold uppercase tracking-wide text-muted-foreground"><th className="px-4 py-3">Contributor</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Date</th></tr></thead>
-            <tbody>{items.map((f) => <tr key={f.id} className="border-t border-border hover:bg-[#FAF8F5]"><td className="px-4 py-3 font-medium">{f.userName}</td><td className="px-4 py-3 tabular-nums">${f.amount.toFixed(2)}</td><td className="px-4 py-3 tabular-nums">{new Date(f.date).toLocaleDateString()}</td></tr>)}</tbody>
+            <tbody>{items.map((f) => <tr key={f.id} className="border-t border-border hover:bg-muted/50"><td className="px-4 py-3 font-medium">{f.userName}</td><td className="px-4 py-3 tabular-nums">${f.amount.toFixed(2)}</td><td className="px-4 py-3 tabular-nums">{new Date(f.date).toLocaleDateString()}</td></tr>)}</tbody>
           </table>
         </div>
       )}</div>

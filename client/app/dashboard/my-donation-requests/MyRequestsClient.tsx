@@ -63,7 +63,7 @@ export function MyRequestsClient() {
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <label htmlFor="mr-status" className="text-sm font-medium">Filter by status</label>
-        <select id="mr-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-48 rounded-md border border-input bg-white px-3 text-sm">
+        <select id="mr-status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="h-10 w-48 rounded-md border border-input bg-card px-3 text-sm text-foreground">
           {STATUS_FILTERS.map((s) => <option key={s || "all"} value={s}>{s ? s[0].toUpperCase() + s.slice(1) : "All statuses"}</option>)}
         </select>
       </div>

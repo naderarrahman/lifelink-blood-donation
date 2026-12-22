@@ -36,7 +36,7 @@ export default function PublicRequestsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-heading text-lg font-bold">{r.recipientName}</h2><BloodBadge group={r.bloodGroup} />
                   </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4 text-[#881337]" aria-hidden />{r.recipientUpazila}, {r.recipientDistrict}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4 text-[#881337] dark:text-rose-300" aria-hidden />{r.recipientUpazila}, {r.recipientDistrict}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground"><Calendar className="size-4" aria-hidden />{r.donationDate}<span className="inline-flex items-center gap-1 pl-2"><Clock className="size-4" aria-hidden />{r.donationTime}</span></p>
                   <div className="mt-auto pt-5"><Link href={`/donation-requests/${r.id}`}><Button className="w-full"><Eye className="size-4" aria-hidden /> View Details</Button></Link></div>
                 </article>
