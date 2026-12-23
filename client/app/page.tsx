@@ -4,6 +4,7 @@ import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { BecomeDonorSection } from "@/components/home/BecomeDonorSection";
 import { FAQSection } from "@/components/home/FAQSection";
 import { HeroSection } from "@/components/home/HeroSections";
+import { ContactForm } from "@/components/ContactForm";
 
 export default function HomePage() {
   return (
@@ -14,6 +15,7 @@ export default function HomePage() {
       <HowItWorksSection />
       <BecomeDonorSection />
       <FAQSection />
+      <ContactForm />
     </main>
   );
 }
