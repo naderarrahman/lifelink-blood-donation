@@ -208,7 +208,6 @@ export function AllUsersClient() {
     );
   };
 
-  // Fixed action columns keep every row perfectly aligned.
   const renderActions = (user: Profile) => {
     const isSelf = user.id === profile.id;
 
@@ -275,8 +274,8 @@ export function AllUsersClient() {
 
   return (
     <div className="min-w-0 space-y-6 pb-8">
-      {/* Page introduction */}
-      <section className="relative isolate overflow-hidden rounded-3xl border border-rose-100 bg-gradient-to-br from-white via-rose-50 to-[#fff0f2] p-6 dark:border-rose-900/40 dark:from-[#172438] dark:via-[#1b263b] dark:to-[#2a1b2b] sm:p-8">
+      {/* Page introduction: title is provided by DashboardShell */}
+      <section className="relative isolate overflow-hidden rounded-3xl border border-rose-100 bg-gradient-to-br from-white via-rose-50 to-[#fff0f2] p-5 dark:border-rose-900/40 dark:from-[#172438] dark:via-[#1b263b] dark:to-[#2a1b2b] sm:p-7">
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-white/80 px-3 py-1.5 text-xs font-bold text-rose-600 dark:border-rose-900 dark:bg-slate-900/50 dark:text-rose-400">
@@ -284,11 +283,7 @@ export function AllUsersClient() {
               Administration
             </span>
 
-            <h1 className="mt-4 font-heading text-2xl font-extrabold tracking-tight text-[#172033] dark:text-white sm:text-3xl">
-              User Management
-            </h1>
-
-            <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
+            <p className="mt-3 max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
               Manage platform accounts, review user roles and control account
               access from one place.
             </p>

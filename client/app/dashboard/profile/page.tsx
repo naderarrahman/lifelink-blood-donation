@@ -40,12 +40,14 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
+
   const [f, setF] = useState({
     name: "",
     bloodGroup: "",
     district: "",
     upazila: "",
   });
+
   const [file, setFile] = useState<File | null>(null);
   const [prevProfileId, setPrevProfileId] = useState<string | undefined>(
     undefined
@@ -124,19 +126,15 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-8">
-      {/* Page heading */}
+      {/* Page introduction: title is provided by DashboardShell */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-rose-600">
+          <div className="flex items-center gap-2 text-sm font-medium text-rose-600">
             <UserRound className="size-4" />
             Account Settings
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-[#172033] sm:text-3xl">
-            My Profile
-          </h1>
-
-          <p className="mt-1.5 text-sm text-slate-500">
+          <p className="mt-2 text-sm leading-6 text-slate-500">
             Manage your personal information and donor details.
           </p>
         </div>
@@ -243,6 +241,7 @@ export default function ProfilePage() {
 
       {/* Profile form */}
       <form id="profile-form" onSubmit={save} className="space-y-6">
+        {/* Personal information */}
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
             <div className="flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
@@ -268,10 +267,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setF({ ...f, name: e.target.value })
                 }
-                className={cn(
-                  inputCls,
-                  dis && readOnlyCls
-                )}
+                className={cn(inputCls, dis && readOnlyCls)}
                 placeholder="Enter your full name"
               />
             </Field>
@@ -287,11 +283,7 @@ export default function ProfilePage() {
                   readOnly
                   disabled
                   value={profile.email}
-                  className={cn(
-                    inputCls,
-                    readOnlyCls,
-                    "pr-10"
-                  )}
+                  className={cn(inputCls, readOnlyCls, "pr-10")}
                 />
 
                 <Lock className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -376,10 +368,7 @@ export default function ProfilePage() {
                 onChange={(e) =>
                   setF({ ...f, bloodGroup: e.target.value })
                 }
-                className={cn(
-                  inputCls,
-                  dis && readOnlyCls
-                )}
+                className={cn(inputCls, dis && readOnlyCls)}
               >
                 <option value="">Select blood group</option>
                 {BLOOD_GROUPS.map((g) => (
