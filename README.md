@@ -1,80 +1,299 @@
 # LifeLink — Blood Donation Network
 
-Connecting blood donors with people in need across Bangladesh: donor registration, urgent donation requests, role-based dashboards (donor / volunteer / admin), donor search, verified funding, and an AI blood-donation assistant.
+\<p align="center">
+&#x20; \<strong>Connecting blood donors with people in need, one donation at a time.\</strong>
+\</p>
 
-- **Live URL:** _Not deployed yet — deploy `client/` and `server/` as two Vercel projects (see Deployment)._
-- **Assignment:** Assignment-10_CAT_0002
+\<p align="center">
+&#x20; \<a href="[https://lifelink-blood-donation-23r8.vercel.app](https://lifelink-blood-donation-23r8.vercel.app)">Live Website\</a> ·
+&#x20; \<a href="[https://lifelink-blood-donation-bice.vercel.app](https://lifelink-blood-donation-bice.vercel.app)">Backend API\</a> ·
+&#x20; \<a href="[https://github.com/naderarrahman/lifelink-blood-donation](https://github.com/naderarrahman/lifelink-blood-donation)">GitHub Repository\</a>
+\</p>
 
-## Key features
+---
 
-- Better Auth email/password auth (MongoDB adapter, JWT plugin) with JWT-verified Express APIs (`jose` + JWKS, live role/status checks)
-- Donation requests: create/edit/delete, atomic donor claim (`pending → inprogress`), status workflow, public pending list, filters + pagination
-- Admin: stats + 30-day chart, all-users management (block/unblock, make volunteer/admin); Volunteer: view/filter all + status-only updates (`pending → inprogress → done`)
-- Donor search by blood group/district/upazila (real data from [nuhil/bangladesh-geocode](https://github.com/nuhil/bangladesh-geocode), bundled in `client/lib/bd-data.json`); blocked users excluded
-- Avatars via server-side ImgBB upload (`POST /api/upload-avatar`, key never in browser)
-- Funding with Stripe Test Mode Checkout + verified webhook + idempotent redirect verification
-- Gemini AI chatbot (donation education, medical disclaimer, rate-limited)
-- Contact form persisted to MongoDB; responsive sidebar dashboard; Manrope/Inter design system
+## Overview
 
-## Tech stack & packages
+**LifeLink** is a full-stack blood donation platform designed to connect blood donors, people requesting blood, and volunteers through a centralized network.
 
-**Client** (`client/`): Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui (Base UI button), lucide-react, next-themes, better-auth, @better-auth/mongo-adapter, mongodb.
-**Server** (`server/`): Express 5, TypeScript, MongoDB Native Driver, Zod, CORS, dotenv, jose, stripe, tsx (dev).
+Users can register as donors, discover available donors, create and manage blood donation requests, contribute funds, and access role-specific dashboards. Administrators can manage users and oversee platform activities.
 
-## Setup
+The platform focuses on making blood donation coordination more accessible, organized, and secure.
 
-```bash
-# 1) environment — copy examples and fill real values (never commit .env)
-cp client/.env.example client/.env.local
-cp server/.env.example server/.env
+## Live Demo
 
-# 2) install
-npm --prefix client install
-npm --prefix server install
+| Service    | URL                                                                 |
+| ---------- | ------------------------------------------------------------------- |
+| Frontend   | [LifeLink Website](https://lifelink-blood-donation-23r8.vercel.app) |
+| Backend    | [LifeLink API](https://lifelink-blood-donation-bice.vercel.app)     |
+| Repository | [GitHub](https://github.com/naderarrahman/lifelink-blood-donation)  |
 
-# 3) run (two terminals)
-npm --prefix server run dev    # http://localhost:5000  (GET /api/health)
-npm --prefix client run dev    # http://localhost:3000
+## Key Features
+
+### Authentication and User Management
+
+- Email and password registration and login.
+- Better Auth authentication with MongoDB integration.
+- Role-based access for Donors, Volunteers, and Admins.
+- Protected routes and server-side authorization.
+- User profile management and avatar upload.
+- Admin user management, including role and account-status controls.
+
+### Blood Donation Requests
+
+- Create and manage blood donation requests.
+- Browse pending donation requests.
+- View individual request details.
+- Update request information and donation status.
+- Donation request assignment and claim workflows.
+- Role-based request management.
+
+### Donor Discovery
+
+- Search for donors by blood group and location.
+- Bangladesh district and upazila-based location selection.
+- Donor profile information for donation coordination.
+
+### Funding
+
+- Stripe-powered funding workflow.
+- View funding contributions.
+- Funding records and payment verification.
+
+### Dashboards
+
+- Role-specific Donor, Volunteer, and Admin dashboards.
+- Donation activity and platform statistics.
+- User and request management tools.
+- Dashboard charts and visual summaries.
+
+### Additional Features
+
+- AI-powered chatbot integration.
+- Contact form.
+- Accessible toast notifications.
+- Light, Dark, and System theme modes.
+- Responsive layouts for desktop, tablet, and mobile.
+- Application loading, error, and not-found states.
+
+## Technology Stack
+
+| Area           | Technologies                       |
+| -------------- | ---------------------------------- |
+| Frontend       | Next.js 16, React 19, TypeScript   |
+| Styling        | Tailwind CSS v4, shadcn/ui         |
+| UI Utilities   | Base UI, Lucide React, next-themes |
+| Authentication | Better Auth, MongoDB Adapter, JWT  |
+| Backend        | Node.js, Express 5, TypeScript     |
+| Database       | MongoDB                            |
+| Validation     | Zod                                |
+| Payments       | Stripe                             |
+| AI             | Gemini API                         |
+| Image Hosting  | ImageBB                            |
+| Deployment     | Vercel                             |
+
+## Application Architecture
+
+LifeLink uses a separate frontend and backend architecture.
+
+```text
+                 ┌──────────────────────────┐
+                 │       Web Browser        │
+                 └────────────┬─────────────┘
+                              │
+                              ▼
+                 ┌──────────────────────────┐
+                 │       Next.js Client     │
+                 │                          │
+                 │  Pages and Components    │
+                 │  Better Auth             │
+                 │  Theme and UI State      │
+                 └────────────┬─────────────┘
+                              │
+                       Authenticated API
+                           Requests
+                              │
+                              ▼
+                 ┌──────────────────────────┐
+                 │      Express API         │
+                 │                          │
+                 │  Authentication          │
+                 │  Authorization           │
+                 │  Validation              │
+                 │  Business Logic          │
+                 │  API Modules             │
+                 └────────────┬─────────────┘
+                              │
+                              ▼
+                 ┌──────────────────────────┐
+                 │        MongoDB           │
+                 │                          │
+                 │ Users, Requests, Funding │
+                 │ and Application Data     │
+                 └──────────────────────────┘
 ```
 
-### Environment variables
+External integrations include Stripe for payment processing, ImageBB for image hosting, and Gemini for chatbot functionality.
 
-| File | Variables |
-|---|---|
-| `client/.env.local` | `MONGODB_URI`, `MONGODB_DB_NAME=lifelink`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=http://localhost:3000`, `IMGBB_API_KEY` (server-only), `NEXT_PUBLIC_API_BASE_URL=http://localhost:5000` (`NEXT_PUBLIC_API_URL` is an unused legacy fallback) |
-| `server/.env` | `MONGODB_URI`, `MONGODB_DB_NAME=lifelink`, `BETTER_AUTH_JWKS_URL=http://localhost:3000/api/auth/jwks`, `JWT_ISSUER=http://localhost:3000`, `JWT_AUDIENCE=lifelink-api`, `IMGBB_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `CLIENT_URL=http://localhost:3000`, `SERVER_URL`, `PORT=5000` |
+## User Roles
 
-Notes: the same MongoDB Atlas database is shared by both apps. In production set `BETTER_AUTH_URL`/`JWT_ISSUER` to the deployed client URL, `BETTER_AUTH_JWKS_URL` to `<client-url>/api/auth/jwks`, and `CLIENT_URL` to the exact client origin (CORS). Generate a fresh `BETTER_AUTH_SECRET` if the old one may have leaked; restarting with a new secret invalidates existing sessions/JWT keys.
+| Role      | Main Responsibilities                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------ |
+| Donor     | Manage profile, discover donation requests, respond to requests, and contribute funding.         |
+| Volunteer | Access assigned volunteer features, manage donation requests, and support donation coordination. |
+| Admin     | Manage users, roles, account status, donation requests, and platform activities.                 |
 
-### External services
+Access to protected pages and API operations is controlled by authentication, role authorization, and account status.
 
-- **MongoDB Atlas:** create a database user, allow your IP/Vercel egress, use the Atlas SRV URI in both env files.
-- **ImgBB:** put the key in `IMGBB_API_KEY` (client env is used only by the Next.js upload route; server env mirrors it). Never prefix it `NEXT_PUBLIC_`.
-- **Stripe (Test Mode):** `STRIPE_SECRET_KEY` (server only — redirect Checkout needs no publishable key). Webhook: run `stripe listen --forward-to http://localhost:5000/api/webhooks/stripe`, copy the printed `whsec_…` into `server/.env` as `STRIPE_WEBHOOK_SECRET`. Test card `4242 4242 4242 4242`. Funding records are written only on verified payment (webhook or `/api/funding/verify`), idempotently by checkout-session id.
-- **Gemini:** `GEMINI_API_KEY` (server only) and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`, a current Flash model; change per your AI Studio model list).
+## Repository Structure
 
-### Admin account
-
-Register normally, then promote yourself by editing the user's `role` field to `"admin"` directly in MongoDB (collection `user`) — or ask an existing admin via Dashboard → All Users.
-
-## Scripts
-
-```bash
-npm --prefix client run dev|build|start|lint|typecheck
-npm --prefix server run dev|build|start|test   # test = node:test unit tests (validation, transitions, Stripe signature)
+```text
+lifelink-blood-donation/
+│
+├── client/                 # Next.js frontend application
+│   ├── app/                # App Router pages and layouts
+│   ├── components/         # Shared UI and application components
+│   ├── lib/                # Client utilities and authentication
+│   ├── public/             # Static assets
+│   └── README.md           # Frontend documentation
+│
+├── server/                 # Express backend application
+│   ├── api/                # Vercel API entry point
+│   ├── src/
+│   │   ├── config/         # Environment and database configuration
+│   │   ├── middleware/     # Authentication and authorization
+│   │   ├── modules/        # Feature modules
+│   │   ├── routes/         # API route registration
+│   │   └── shared/         # Shared domain, errors and utilities
+│   └── README.md           # Backend documentation
+│
+├── docs/                   # Project documentation
+├── .agents/                # Project agent resources
+└── README.md               # Project overview
 ```
 
-## Deployment (Vercel, two projects)
+## Getting Started
 
-Deploy as **two separate Vercel projects** from this one repo. Deploy from a branch/ref containing the code you intend to ship (push first — a deploy from `origin/main` will not include unpushed local commits).
+### Prerequisites
 
-1. **Server project** — Root Directory `server/` (uses `vercel.json` rewrites + `api/index.ts`). Set production env: `MONGODB_URI`, `BETTER_AUTH_JWKS_URL=https://<client-domain>/api/auth/jwks`, `JWT_ISSUER=https://<client-domain>` (exact match, no trailing slash), `JWT_AUDIENCE=lifelink-api`, `CLIENT_URL=https://<client-domain>` (exact origin — CORS + Stripe return URLs), `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `GEMINI_API_KEY`, `NODE_ENV=production`. `vercel.json` sets `maxDuration: 60` for `api/index.ts` (covers the chatbot's 30s upstream timeout plus DB/auth overhead; valid on all plans).
-2. **Client project** — Root Directory `client/`, framework Next.js (no `vercel.json` needed). Set production env: `MONGODB_URI`, `BETTER_AUTH_SECRET` (fresh long random — set before first launch; rotating later invalidates sessions/JWKS keys), `BETTER_AUTH_URL=https://<client-domain>`, `IMGBB_API_KEY`, and **`NEXT_PUBLIC_API_BASE_URL=https://<server-domain>` — this must be set before the frontend build** (NEXT_PUBLIC_* values are inlined at build time; changing it requires a redeploy, and if unset the app falls back to `http://localhost:5000`).
-3. **Stripe webhook** — add endpoint `https://<server-domain>/api/webhooks/stripe` (event `checkout.session.completed`) in the Stripe dashboard for the same account/mode as `STRIPE_SECRET_KEY`, and set its `whsec_…` signing secret as the server project's `STRIPE_WEBHOOK_SECRET` (then redeploy the server project). Test card `4242 4242 4242 4242`.
-4. **MongoDB Atlas** — network access must allow Vercel egress for both projects (same database in both).
-5. **Verify** — `GET https://<server-domain>/api/health` reports `db: "connected"`, `stripe: true`, `gemini: true`; on the client domain: register/login, hard-refresh a private route while logged in (must stay logged in), one test payment, and one chatbot exchange.
+- Node.js (a current supported LTS release is recommended).
+- npm.
+- MongoDB database.
+- Stripe account and API credentials for payment functionality.
+- ImageBB API key for avatar uploads.
+- Gemini API key for chatbot functionality.
 
-## Repository notes
+### 1. Clone the Repository
 
-- Single root git repo (`main`) tracks the whole monorepo — `client/`, `server/`, and `docs/` — with no nested repositories. Per-side commit counts (for the assignment's client/server minimums) can be verified with `git rev-list --count HEAD -- client` and `git rev-list --count HEAD -- server`.
-- Requirement status: see `docs/IMPLEMENTATION_TRACKER.md` and `docs/AI_IMPLEMENTATION_PROGRESS.md`.
+```bash
+git clone https://github.com/naderarrahman/lifelink-blood-donation.git
+cd lifelink-blood-donation
+```
+
+### 2. Configure the Frontend
+
+```bash
+cd client
+npm install
+```
+
+Create a `.env.local` file using the variable names documented in [`client/README.md`](./client/README.md).
+
+Start the frontend development server:
+
+```bash
+npm run dev
+```
+
+Frontend runs at `http://localhost:3000` by default.
+
+### 3. Configure the Backend
+
+Open another terminal:
+
+```bash
+cd server
+npm install
+```
+
+Create a `.env` file using the variable names documented in [`server/README.md`](./server/README.md).
+
+Start the backend development server:
+
+```bash
+npm run dev
+```
+
+The backend uses port `5000` by default in the documented local setup.
+
+## Documentation
+
+| Documentation                                  | Description                                                            |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| [Frontend README](./client/README.md)          | Frontend installation, routes, components, configuration, and scripts. |
+| [Backend README](./server/README.md)           | Backend setup, API architecture, modules, configuration, and testing.  |
+| [Project Requirements](./docs/REQUIREMENTS.md) | Project requirements and acceptance criteria.                          |
+
+## Development Commands
+
+### Frontend
+
+Run these commands from the `client/` directory.
+
+```bash
+npm run dev
+npm run typecheck
+npm run lint
+npm run build
+npm run start
+```
+
+### Backend
+
+Run these commands from the `server/` directory.
+
+```bash
+npm run dev
+npm run typecheck
+npm test
+npm run build
+npm start
+```
+
+## Security
+
+- Secrets and credentials are configured through environment variables.
+- Environment files containing real credentials must not be committed.
+- Backend API routes use authentication and role-based authorization.
+- Request payloads are validated before processing.
+- Sensitive user and donation-request information is protected by access-control rules.
+- Payment verification is handled through the backend payment workflow.
+
+Never publish MongoDB credentials, authentication secrets, Stripe secret keys, webhook secrets, or third-party API keys.
+
+## Deployment
+
+The frontend and backend are deployed separately on Vercel.
+
+- Frontend: [LifeLink Frontend](https://lifelink-blood-donation-23r8.vercel.app)
+- Backend: [LifeLink Backend](https://lifelink-blood-donation-bice.vercel.app)
+
+Configure the required environment variables in the deployment platform before deploying. Keep frontend and backend origins consistent with the authentication, API, and CORS configuration.
+
+## Contributing
+
+Contributions and suggestions are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make focused changes.
+4. Run the relevant checks.
+5. Open a pull request describing the changes.
+
+## License
+
+This project currently uses the license declared in the respective package configuration. Contact the repository owner before redistributing it as a separately licensed product.
+
+---
+
+\<p align="center">   Built to make blood donation coordination easier.   \<br />   \<strong>LifeLink — Every Connection Can Save a Life.\</strong> \</p>
