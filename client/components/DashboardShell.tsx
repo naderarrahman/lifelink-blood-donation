@@ -71,6 +71,23 @@ export function DashboardShell({
     contentScrollRef.current?.scrollTo({ top: 0 });
   }, [pathname]);
 
+  // Dashboard-scoped document scroll lock: the shell is a fixed-height app
+  // layout whose <main> is the only vertical scroller. Locking document
+  // overflow while mounted prevents a second (document) scrollbar; the
+  // exact previous inline overflow styles are restored on unmount, so
+  // public pages keep normal document scrolling. Safe under Strict Mode
+  // double-mount: cleanup restores the captured values before re-locking.
+  useEffect(() => {
+    const docEl = document.documentElement;
+    const prevOverflow = docEl.style.overflow;
+    const prevOverflowY = docEl.style.overflowY;
+    docEl.style.overflow = "hidden";
+    return () => {
+      docEl.style.overflow = prevOverflow;
+      docEl.style.overflowY = prevOverflowY;
+    };
+  }, []);
+
   const dashboardProfile = useMemo(
     () => ({ profile, ready, profileSettled }),
     [profile, ready, profileSettled]
@@ -222,7 +239,7 @@ export function DashboardShell({
 
   if (!ready || !profile || !profileSettled || !routeAllowed) {
     return (
-      <div className="flex h-dvh overflow-hidden bg-[#f6f8fc] dark:bg-[#0b1220]">
+      <div className="dashboard-shell-root flex overflow-hidden bg-[#f6f8fc] dark:bg-[#0b1220]">
         <aside className="hidden w-[270px] shrink-0 bg-[#111b2d] lg:block">
           {sidebarBrand}
         </aside>
@@ -377,10 +394,14 @@ export function DashboardShell({
 
   return (
     <DashboardProfileContext.Provider value={dashboardProfile}>
-      <div className="flex h-dvh overflow-hidden bg-[#f6f8fc] dark:bg-[#0b1220]">
+      <div className="dashboard-shell-root flex overflow-hidden bg-[#f6f8fc] dark:bg-[#0b1220]">
         {/* Desktop sidebar */}
+        {/* bg on the aside itself (like the gate branch): flex stretch gives
+            it definite full shell height in every engine, unlike the inner
+            h-full percentage chain. Inner div keeps its bg for the mobile
+            drawer reuse, where its parent has a definite inset height. */}
         <aside
-          className="hidden w-[270px] shrink-0 lg:block"
+          className="hidden w-[270px] shrink-0 bg-[#111b2d] lg:block"
           aria-label="Dashboard sidebar"
         >
           {sidebar}
@@ -395,7 +416,7 @@ export function DashboardShell({
           >
             <div
               key={pathname}
-              className="mx-auto min-h-full w-full max-w-[1440px] p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 sm:p-6 lg:p-8"
+              className="mx-auto w-full max-w-[1440px] p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200 sm:p-6 lg:p-8"
               data-dashboard-content
             >
               {children}

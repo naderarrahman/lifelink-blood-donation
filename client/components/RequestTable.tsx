@@ -215,15 +215,18 @@ export function RequestTable({
       )}
 
       <div className="w-full overflow-x-auto">
-        <table className="w-full min-w-[1120px] table-fixed text-left text-sm">
+        {/* min-w keeps horizontal scrolling on smaller screens; at lg+ the
+            1024px total fits the content box (viewport − 270px sidebar −
+            shell padding) so desktop no longer scrolls horizontally. */}
+        <table className="w-full min-w-[1024px] table-fixed text-left text-sm">
           <colgroup>
-            <col className="w-[130px]" />
-            <col className="w-[210px]" />
-            <col className="w-[155px]" />
-            <col className="w-[95px]" />
-            <col className="w-[120px]" />
-            <col className="w-[155px]" />
-            <col className="w-[270px]" />
+            <col className="w-[118px]" />
+            <col className="w-[180px]" />
+            <col className="w-[140px]" />
+            <col className="w-[88px]" />
+            <col className="w-[108px]" />
+            <col className="w-[140px]" />
+            <col className="w-[250px]" />
           </colgroup>
 
           <thead>

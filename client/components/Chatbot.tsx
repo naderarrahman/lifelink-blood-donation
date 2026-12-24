@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Droplet,
   HeartPulse,
@@ -72,6 +73,7 @@ function BloodDropLogo({
 }
 
 export function Chatbot() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
     {
@@ -160,6 +162,11 @@ export function Chatbot() {
       setBusy(false);
     }
   };
+
+  // Hidden on dashboard routes (same pathname pattern as Navbar/Footer):
+  // the fixed launcher overlapped dashboard pagination/bottom-right controls.
+  // All hooks above run unconditionally; this guard sits after them.
+  if (pathname === "/dashboard" || pathname?.startsWith("/dashboard/")) return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3 sm:bottom-7 sm:right-7">

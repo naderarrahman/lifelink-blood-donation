@@ -118,7 +118,7 @@ export function AllRequestsClient() {
   const isAdmin = profile.role === "admin";
 
   return (
-    <div className="min-w-0 space-y-6 pb-8">
+    <div className="min-w-0 space-y-6">
       {/* Page description: main title comes from DashboardShell */}
       <section className="relative isolate overflow-hidden rounded-3xl border border-rose-100 bg-gradient-to-br from-white via-rose-50 to-[#fff0f2] p-5 dark:border-rose-900/40 dark:from-[#172438] dark:via-[#1b263b] dark:to-[#2a1b2b] sm:p-7">
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
