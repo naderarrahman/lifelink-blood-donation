@@ -245,6 +245,7 @@ export function Navbar() {
                   <Link
                     role="menuitem"
                     href="/dashboard"
+                    prefetch={false}
                     onClick={closeMenus}
                     className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-secondary"
                   >
@@ -380,7 +381,7 @@ export function Navbar() {
                   </div>
                 </div>
 
-                <Link href="/dashboard" onClick={closeMenus}>
+                <Link href="/dashboard" prefetch={false} onClick={closeMenus}>
                   <Button className="h-11 w-full rounded-xl bg-white/10 font-semibold text-white hover:bg-white/15">
                     <LayoutDashboard className="mr-2 size-4" />
                     Dashboard

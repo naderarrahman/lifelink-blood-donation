@@ -174,7 +174,10 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link className="transition-colors hover:text-[#ff5265]" href="/dashboard">
+                {/* prefetch disabled: this footer renders while logged out, and
+                    prefetching /dashboard would execute its auth-redirecting
+                    layout before the user has a session. */}
+                <Link className="transition-colors hover:text-[#ff5265]" href="/dashboard" prefetch={false}>
                   Dashboard
                 </Link>
               </li>

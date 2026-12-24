@@ -147,7 +147,11 @@ function RegisterForm() {
       }
 
       toast.success("Account created! Welcome to LifeLink.");
+      // Mirror LoginClient: push + refresh so the router cache and server
+      // session state are resynchronized with the cookie set by sign-up
+      // (clears any unauthenticated prefetched dashboard state).
       router.push(safeNextPath(params.get("next")));
+      router.refresh();
     } catch (ex) {
       const msg = errMsg(ex, "Registration failed. Please try again.");
       setErr(msg);

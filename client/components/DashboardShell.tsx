@@ -52,6 +52,9 @@ export function DashboardShell({
       ? canAccessDashboardRoute(pathname, profile.role)
       : true;
 
+  // `ready` from useProfile is true only once the session has settled as
+  // genuinely absent (initial fetch done, plus one retry after a transient
+  // session error) — never on a still-retrying or failed first fetch.
   useEffect(() => {
     if (ready && !profile) {
       router.replace(loginHref(pathname));

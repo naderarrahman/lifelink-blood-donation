@@ -1,9 +1,22 @@
 import { redirect } from "next/navigation";
-import { getServerAuth } from "@/lib/server-auth";
+import { getServerAuthResult, isSafeInternalPath } from "@/lib/server-auth";
 import { LoginClient } from "./LoginClient";
 
-export default async function LoginPage() {
-  const user = await getServerAuth();
-  if (user) redirect("/dashboard");
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const result = await getServerAuthResult();
+  if (result.status === "unavailable") {
+    // Fail closed: never guess auth state (or bounce to /dashboard) while
+    // the session store is unreachable — the error boundary handles retry.
+    throw new Error("Authentication is temporarily unavailable");
+  }
+  if (result.status === "authenticated") {
+    const { next } = await searchParams;
+    const target = typeof next === "string" ? next : undefined;
+    redirect(isSafeInternalPath(target) ? target : "/dashboard");
+  }
   return <LoginClient />;
 }

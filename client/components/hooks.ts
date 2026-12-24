@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api";
@@ -21,8 +21,29 @@ function fetchMyProfile(): Promise<Profile> {
 
 /** Session-aware profile: derives the base profile during render (reload-safe), then enriches from the API. */
 export function useProfile() {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, error: sessionError, refetch } = useSession();
   const [enriched, setEnriched] = useState<Profile | null>(null);
+  // A failed session fetch (e.g. a cold-start 500 from /get-session) yields
+  // `data: null, isPending: false` even for a valid cookie. Retry exactly
+  // once per distinct error before any caller may treat the session as
+  // absent; `ready` below stays false until that retry has settled.
+  const sessionRetryKeyRef = useRef<string | null>(null);
+  const [settledRetryKey, setSettledRetryKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (session) {
+      sessionRetryKeyRef.current = null;
+      return;
+    }
+    if (isPending || !sessionError) return;
+    const key = `${sessionError.status ?? ""}:${(sessionError as { message?: string }).message ?? ""}`;
+    if (sessionRetryKeyRef.current === key) return;
+    sessionRetryKeyRef.current = key;
+    let alive = true;
+    Promise.resolve(refetch())
+      .catch(() => {})
+      .finally(() => { if (alive) setSettledRetryKey(key); });
+    return () => { alive = false; };
+  }, [session, isPending, sessionError, refetch]);
   // True once the authoritative /api/users/me enrichment has settled (success or failure).
   // Role-gated actions must wait for this so a session-derived default role never flashes
   // unauthorized actions (e.g. Donate/Create) to a volunteer before enrichment resolves.
@@ -45,7 +66,18 @@ export function useProfile() {
     role: ((user.role as Profile["role"]) ?? "donor"), status: ((user.status as Profile["status"]) ?? "active"),
   } : null;
   const profile = enriched && base && enriched.id === base.id ? enriched : base;
-  return { profile, ready: !isPending, profileSettled: !!base && settledForId === base.id, session };
+  // Settled = initial fetch finished AND (no error, a session is present, or
+  // the single retry after an error has completed). Callers may redirect to
+  // /login on `ready && !profile` only in the genuinely-absent case; while a
+  // transient error is being retried `ready` remains false (fail-closed
+  // loading state, protected content stays unmounted).
+  const sessionErrorKey = sessionError
+    ? `${sessionError.status ?? ""}:${(sessionError as { message?: string }).message ?? ""}`
+    : null;
+  const ready =
+    !isPending &&
+    (!sessionError || !!session || (sessionErrorKey !== null && settledRetryKey === sessionErrorKey));
+  return { profile, ready, profileSettled: !!base && settledForId === base.id, session, sessionError };
 }
 
 /**
@@ -83,7 +115,7 @@ export function safeNextPath(next: string | null): string {
   return isSafeInternalPath(next) ? next : "/dashboard";
 }
 
-/** Guard for private pages: redirects only after the session has fully resolved. */
+/** Guard for private pages: redirects only after the session has fully resolved (including the one retry on transient session errors in useProfile). */
 export function useRequireAuth() {
   const { profile, ready, profileSettled } = useProfile();
   const router = useRouter();

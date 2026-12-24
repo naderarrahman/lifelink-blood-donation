@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
+import { nextCookies } from "better-auth/next-js";
 import { MongoClient, type Db } from "mongodb";
 
 function createAuthInstance() {
@@ -16,7 +17,16 @@ function createAuthInstance() {
       "BETTER_AUTH_SECRET environment variable is required — copy client/.env.example to client/.env.local and set a long random value",
     );
   }
-  const client = new MongoClient(uri, { maxPoolSize: 5 });
+  // Timeouts aligned with the backend client (server/src/config/database.ts)
+  // so a hung Atlas selection fails within the serverless budget instead of
+  // surfacing as a spurious "logged out" from a swallowed lookup error.
+  const client = new MongoClient(uri, {
+    maxPoolSize: 5,
+    minPoolSize: 0,
+    maxIdleTimeMS: 60_000,
+    serverSelectionTimeoutMS: 8000,
+    connectTimeoutMS: 8000,
+  });
   const db = client.db(process.env.MONGODB_DB_NAME || "lifelink");
   // Strip trailing slashes so the JWT issuer exactly matches the backend JWT_ISSUER (jose exact-match).
   const baseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/+$/, "");
@@ -35,7 +45,13 @@ function createAuthInstance() {
         status: { type: "string", required: false, defaultValue: "active", input: false },
       },
     },
-    plugins: [jwt({ jwt: { issuer: baseURL, audience: "lifelink-api", expirationTime: "15m" } })],
+    // nextCookies() must stay last: it propagates cookies set by auth
+    // endpoints/getSession into the Next.js cookie store and skips session
+    // refresh writes during RSC renders (installed better-auth/next-js).
+    plugins: [
+      jwt({ jwt: { issuer: baseURL, audience: "lifelink-api", expirationTime: "15m" } }),
+      nextCookies(),
+    ],
   });
 
   return { client, db, auth };
