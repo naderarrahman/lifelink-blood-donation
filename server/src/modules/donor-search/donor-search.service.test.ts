@@ -45,10 +45,13 @@ test("filter composition: singles, pairs, all three — values preserved verbati
   ]);
 });
 
-test("no trimming or normalization is applied to search values", async () => {
+test("search values are trimmed (whitespace-only becomes an omitted filter); case is preserved", async () => {
   assert.deepEqual(
-    buildSearchFilter({ bloodGroup: "", district: " dhaka ", upazila: "MIRPUR" }),
-    { status: { $ne: "blocked" }, district: " dhaka ", upazila: "MIRPUR" });
+    buildSearchFilter({ bloodGroup: " O+ ", district: " dhaka ", upazila: " MIRPUR " }),
+    { status: { $ne: "blocked" }, bloodGroup: "O+", district: "dhaka", upazila: "MIRPUR" });
+  assert.deepEqual(
+    buildSearchFilter({ bloodGroup: "", district: "  ", upazila: "" }),
+    { status: { $ne: "blocked" } });
 });
 
 test("blocked exclusion is always present in the built filter", () => {

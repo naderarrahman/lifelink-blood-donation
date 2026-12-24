@@ -206,6 +206,7 @@ export default function SearchDonorsPage() {
                   idPrefix="sd"
                   onDistrict={setDistrict}
                   onUpazila={setUpazila}
+                  required={false}
                 />
               </div>
 
